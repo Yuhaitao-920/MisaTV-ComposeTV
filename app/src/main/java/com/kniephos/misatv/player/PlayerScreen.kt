@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -66,11 +67,11 @@ fun PlayerScreen(
     var danmaku by remember { mutableStateOf(emptyList<Danmaku>()) }
     var danmakuOn by remember { mutableStateOf(SettingsStore.bool("danmaku_enabled", true)) }
     var controlsVisible by remember { mutableStateOf(true) }
-    val speed by controller.speed
-    val error by controller.error
-    val subtitleOn by controller.subtitleEnabled
-    val position by controller.position
-    val duration by controller.duration
+    val speed by controller.speed.collectAsState()
+    val error by controller.error.collectAsState()
+    val subtitleOn by controller.subtitleEnabled.collectAsState()
+    val position by controller.position.collectAsState()
+    val duration by controller.duration.collectAsState()
 
     val resume = remember(vodId, episode) {
         if (vodId.isNullOrBlank()) 0L else SiteRepository.progressFor(vodId)
@@ -91,7 +92,7 @@ fun PlayerScreen(
             if (!vodId.isNullOrBlank()) SiteRepository.playUrl(vodId, episode).orEmpty() else ""
         }
         if (actualUrl.isNotBlank()) {
-            controller.play(actualUrl, title, subtitleUrl.ifBlank { SettingsStore.get("default_subtitle") }, resume)
+            controller.play(actualUrl, title, subtitleUrl.orEmpty().ifBlank { SettingsStore.get("default_subtitle") }, resume)
         }
     }
 
@@ -103,7 +104,7 @@ fun PlayerScreen(
     }
 
     LaunchedEffect(danmakuUrl) {
-        val target = danmakuUrl.ifBlank { SettingsStore.get("default_danmaku") }
+        val target = danmakuUrl.orEmpty().ifBlank { SettingsStore.get("default_danmaku") }
         if (target.isNotBlank()) danmaku = DanmakuRepository.load(target)
     }
 
@@ -121,7 +122,7 @@ fun PlayerScreen(
             .fillMaxSize()
             .background(ComposeColor.Black)
             .onKeyEvent { event ->
-                when (event.keyCode) {
+                when (event.nativeKeyEvent.keyCode) {
                     KeyEvent.KEYCODE_DPAD_LEFT -> { controller.skip(-10_000); true }
                     KeyEvent.KEYCODE_DPAD_RIGHT -> { controller.skip(10_000); true }
                     KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> { controller.toggle(); true }

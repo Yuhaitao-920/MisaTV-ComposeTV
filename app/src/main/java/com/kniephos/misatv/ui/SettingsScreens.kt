@@ -37,7 +37,8 @@ private val groups = listOf(
     "site" to "站点订阅", "live" to "直播源", "drive" to "网盘", "spider" to "蜘蛛", "about" to "关于",
 )
 
-private val fieldColors = TextFieldDefaults.colors(
+@Composable
+private fun fieldColors() = TextFieldDefaults.colors(
     focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
     focusedTextColor = Color.White, unfocusedTextColor = Color.White,
 )
@@ -58,7 +59,7 @@ private fun SettingTextField(label: String, key: String, default: String = "") {
     OutlinedTextField(
         value = value, onValueChange = { value = it.also { v -> SettingsStore.put(key, v) } },
         label = { Text(label) }, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-        colors = fieldColors,
+        colors = fieldColors(),
     )
 }
 
