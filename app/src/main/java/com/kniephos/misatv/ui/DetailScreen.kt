@@ -16,6 +16,11 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
@@ -24,42 +29,69 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import coil.compose.rememberAsyncImagePainter
 import com.kniephos.misatv.data.AppRepositories
+import com.kniephos.misatv.data.SettingsStore
 
 @Composable
 fun DetailScreen(id: String, onPlay: (String, Int) -> Unit, onBack: () -> Unit) {
-    val vod = AppRepositories.detail(id)
-    if (vod == null) {
-        Box(Modifier.fillMaxSize()) { Text("内容不存在") }
+    var vod by remember(id) { mutableStateOf(AppRepositories.detail(id)) }
+    var favorite by remember(id) { mutableStateOf(id in AppRepositories.favoriteIds()) }
+    var downloaded by remember(id) { mutableStateOf(id in AppRepositories.downloadIds()) }
+
+    LaunchedEffect(id) {
+        vod = AppRepositories.detailRemote(id)
+    }
+
+    val item = vod
+    if (item == null) {
+        Box(Modifier.fillMaxSize()) {
+            Column {
+                Text("内容加载中或不存在")
+                Spacer(Modifier.height(16.dp))
+                Button(onClick = onBack) { Text("返回") }
+            }
+        }
         return
     }
+
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Box(Modifier.fillMaxWidth().height(320.dp)) {
-            Image(
-                painter = rememberAsyncImagePainter(vod.cover),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
+            if (item.cover.isNotBlank()) {
+                Image(
+                    painter = rememberAsyncImagePainter(item.cover),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
             Column(Modifier.padding(48.dp)) {
-                Text(text = vod.title, style = MaterialTheme.typography.displaySmall)
+                Text(text = item.title, style = MaterialTheme.typography.displaySmall)
                 Spacer(Modifier.height(8.dp))
-                Text(text = vod.subtitle)
+                Text(text = item.subtitle)
+                Text(text = "${item.category} · ${item.year} · ${item.rating}")
             }
         }
         Row(Modifier.padding(horizontal = 48.dp, vertical = 16.dp)) {
-            Button(onClick = { onPlay(vod.id, 0) }) { Text("播放") }
+            Button(onClick = { onPlay(item.id, 0) }) { Text("播放") }
+            Spacer(Modifier.width(16.dp))
+            Button(onClick = { favorite = AppRepositories.toggleFavorite(item.id) }) {
+                Text(if (favorite) "★ 已收藏" else "☆ 收藏")
+            }
+            Spacer(Modifier.width(16.dp))
+            Button(onClick = { downloaded = AppRepositories.toggleDownload(item.id) }) {
+                Text(if (downloaded) "✓ 已标记" else "标记下载")
+            }
             Spacer(Modifier.width(16.dp))
             Button(onClick = onBack) { Text("返回") }
         }
-        Text(text = vod.description, modifier = Modifier.padding(horizontal = 48.dp))
+        Text(text = item.description, modifier = Modifier.padding(horizontal = 48.dp))
         Spacer(Modifier.height(16.dp))
         Text(text = "选集", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 48.dp))
         LazyVerticalGrid(
             columns = GridCells.Adaptive(120.dp),
             modifier = Modifier.fillMaxWidth().height(320.dp).padding(horizontal = 48.dp),
         ) {
-            items(vod.episodes) { ep ->
-                Button(onClick = { onPlay(vod.id, ep.index - 1) }, modifier = Modifier.padding(4.dp)) {
+            items(item.episodes) { ep ->
+                Button(onClick = { onPlay(item.id, ep.index - 1) }, modifier = Modifier.padding(4.dp)) {
                     Text(ep.title)
                 }
             }

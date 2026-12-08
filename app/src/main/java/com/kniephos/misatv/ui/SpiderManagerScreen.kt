@@ -1,0 +1,115 @@
+package com.kniephos.misatv.ui
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.tv.material3.Button
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Text
+import com.kniephos.misatv.model.SpiderConfig
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import com.kniephos.misatv.spider.SpiderManager
+import java.util.UUID
+
+/** 蜘蛛引擎管理：Jar（dex 化）、JS（Rhino）、Python（远程服务） */
+@Composable
+fun SpiderManagerScreen(onBack: () -> Unit) {
+    var name by remember { mutableStateOf("") }
+    var kind by remember { mutableStateOf("js") }
+    var url by remember { mutableStateOf("") }
+    var className by remember { mutableStateOf("") }
+    var revision by remember { mutableStateOf(0) }
+    var testResult by remember { mutableStateOf("") }
+
+    val fieldColors = TextFieldDefaults.colors(
+        focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
+        focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+    )
+
+    Column(Modifier.fillMaxSize().padding(48.dp).verticalScroll(rememberScrollState())) {
+        TvTopBar("蜘蛛引擎")
+        Text("JAR：TVBox dex 化 jar（可填 http/content/本地路径）；JS：标准 TVBox 脚本；Python：远程 spider HTTP 服务地址。", style = MaterialTheme.typography.bodyMedium)
+        Spacer(Modifier.height(16.dp))
+
+        OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("名称") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = fieldColors)
+        Spacer(Modifier.height(8.dp))
+        Row {
+            listOf("jar" to "JAR", "js" to "JS", "py" to "Python").forEach { (value, label) ->
+                Button(onClick = { kind = value }, modifier = Modifier.padding(end = 8.dp)) {
+                    Text(if (kind == value) "✓ $label" else label)
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(value = url, onValueChange = { url = it }, label = { Text("脚本 / jar / 服务地址") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = fieldColors)
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(value = className, onValueChange = { className = it }, label = { Text("类名 / 脚本名（可选）") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = fieldColors)
+        Spacer(Modifier.height(12.dp))
+        Row {
+            Button(onClick = {
+                if (url.isNotBlank()) {
+                    SpiderManager.save(
+                        SpiderConfig(
+                            id = UUID.randomUUID().toString(),
+                            name = name.ifBlank { kind.uppercase() + " 蜘蛛" },
+                            type = kind, url = url.trim(), className = className.trim(),
+                        ),
+                    )
+                    name = ""; url = ""; className = ""; revision++
+                }
+            }) { Text("添加引擎") }
+            Spacer(Modifier.width(12.dp))
+            Button(onClick = { testResult = "测试中…" ; revision++ }) { Text("刷新列表") }
+        }
+
+        Spacer(Modifier.height(24.dp))
+        Text("已配置引擎", style = MaterialTheme.typography.titleLarge)
+        Spacer(Modifier.height(8.dp))
+        val configs = remember(revision) { SpiderManager.configs() }
+        configs.forEach { config ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                Text("${if (config.enabled) "●" else "○"} ${config.name} [${config.type.uppercase()}]  ${config.url}", modifier = Modifier.weight(1f))
+                Spacer(Modifier.width(8.dp))
+                Button(onClick = { SpiderManager.toggle(config.id); revision++ }) { Text(if (config.enabled) "停用" else "启用") }
+                Spacer(Modifier.width(8.dp))
+                Button(onClick = { SpiderManager.delete(config.id); revision++ }) { Text("删除") }
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+        Row {
+            Button(onClick = {
+                testResult = "测试 ${SpiderManager.engines().size} 个引擎…"
+                CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
+                    val rows = SpiderManager.home()
+                    val counts = rows.joinToString("；") { "${it.title}:${it.items.size}" }
+                    testResult = if (counts.isBlank()) "未获取到数据，请检查脚本与网络" else counts
+                }
+            }) { Text("测试首页数据") }
+            Spacer(Modifier.width(12.dp))
+            Text(testResult)
+        }
+        Spacer(Modifier.height(24.dp))
+        Button(onClick = onBack) { Text("返回") }
+    }
+}

@@ -9,6 +9,9 @@ import androidx.navigation.navArgument
 import com.kniephos.misatv.data.AppRepositories
 import com.kniephos.misatv.player.PlayerScreen
 
+private fun enc(value: String) = java.net.URLEncoder.encode(value, "UTF-8")
+private fun dec(value: String) = runCatching { java.net.URLDecoder.decode(value, "UTF-8") }.getOrDefault(value)
+
 @Composable
 fun AppNavigation() {
     val nav = rememberNavController()
@@ -16,19 +19,19 @@ fun AppNavigation() {
         composable("splash") { SplashScreen { nav.navigate("home") { popUpTo("splash") { inclusive = true } } } }
         composable("home") {
             HomeScreen(
-                onDetail = { id -> nav.navigate("detail/$id") },
+                onDetail = { id -> nav.navigate("detail/${enc(id)}") },
                 onNavigate = { route -> nav.navigate(route) },
             )
         }
-        composable("search") { SearchScreen(onDetail = { id -> nav.navigate("detail/$id") }) }
+        composable("search") { SearchScreen(onDetail = { id -> nav.navigate("detail/${enc(id)}") }) }
         composable(
             "detail/{id}",
             arguments = listOf(navArgument("id") { type = NavType.StringType }),
         ) { backStack ->
-            val id = backStack.arguments?.getString("id").orEmpty()
+            val id = dec(backStack.arguments?.getString("id").orEmpty())
             DetailScreen(
                 id = id,
-                onPlay = { vodId, ep -> nav.navigate("play/$vodId/$ep") },
+                onPlay = { vodId, ep -> nav.navigate("play/${enc(vodId)}/$ep") },
                 onBack = { nav.popBackStack() },
             )
         }
@@ -39,46 +42,64 @@ fun AppNavigation() {
                 navArgument("episode") { type = NavType.IntType },
             ),
         ) { backStack ->
-            val id = backStack.arguments?.getString("id").orEmpty()
+            val id = dec(backStack.arguments?.getString("id").orEmpty())
             val ep = backStack.arguments?.getInt("episode") ?: 0
             val vod = AppRepositories.detail(id)
-            val url = vod?.episodes?.getOrNull(ep)?.url.orEmpty()
-            PlayerScreen(url = url, title = vod?.title.orEmpty(), onBack = { nav.popBackStack() })
+            PlayerScreen(
+                url = vod?.episodes?.getOrNull(ep)?.url.orEmpty(),
+                title = vod?.title.orEmpty(),
+                vodId = id,
+                episode = ep,
+                onBack = { nav.popBackStack() },
+            )
         }
         composable("live") {
-            LiveScreen(onPlay = { url -> nav.navigate("liveplay/${java.net.URLEncoder.encode(url, "UTF-8")}") })
+            LiveScreen(
+                onPlay = { url -> nav.navigate("liveplay/${enc(url)}") },
+                onConfig = { nav.navigate("liveconfig") },
+            )
         }
+        composable("liveconfig") { LiveSourceConfigScreen { nav.popBackStack() } }
         composable(
             "liveplay/{url}",
             arguments = listOf(navArgument("url") { type = NavType.StringType }),
         ) { backStack ->
-            val url = backStack.arguments?.getString("url").orEmpty()
-            PlayerScreen(url = java.net.URLDecoder.decode(url, "UTF-8"), title = "直播", onBack = { nav.popBackStack() })
+            PlayerScreen(
+                url = dec(backStack.arguments?.getString("url").orEmpty()),
+                title = "直播",
+                onBack = { nav.popBackStack() },
+            )
         }
         composable(
             "library/{type}",
             arguments = listOf(navArgument("type") { type = NavType.StringType }),
         ) { backStack ->
-            LibraryScreen(backStack.arguments?.getString("type").orEmpty()) { id -> nav.navigate("detail/$id") }
+            LibraryScreen(backStack.arguments?.getString("type").orEmpty()) { id -> nav.navigate("detail/${enc(id)}") }
         }
         composable("category/{name}") { backStack ->
             CategoryScreen(
                 category = backStack.arguments?.getString("name").orEmpty(),
-                onDetail = { id -> nav.navigate("detail/$id") },
+                onDetail = { id -> nav.navigate("detail/${enc(id)}") },
                 onFilter = { nav.navigate("category/$it") },
             )
         }
         composable("settings") {
-            SettingsScreen(
-                onGroup = { nav.navigate(it) },
-                onBack = { nav.popBackStack() },
-            )
+            SettingsScreen(onGroup = { nav.navigate(it) }, onBack = { nav.popBackStack() })
         }
         composable("group/{key}") { backStack ->
             SettingsGroupScreen(backStack.arguments?.getString("key").orEmpty()) { nav.popBackStack() }
         }
-        composable("drive") { DriveScreen { nav.popBackStack() } }
-        composable("spider") { SpiderScreen { nav.popBackStack() } }
+        composable("site") { SiteManagerScreen { nav.popBackStack() } }
+        composable("drive") {
+            DriveScreen(onBack = { nav.popBackStack() }, onLogin = { nav.navigate("drivelogin/$it") })
+        }
+        composable("drivelogin/{id}") { backStack ->
+            DriveLoginScreen(backStack.arguments?.getString("id").orEmpty()) { nav.popBackStack() }
+        }
+        composable("spider") {
+            SpiderScreen(onBack = { nav.popBackStack() }, onManage = { nav.navigate("spidermanage") })
+        }
+        composable("spidermanage") { SpiderManagerScreen { nav.popBackStack() } }
         composable("about") { AboutScreen { nav.popBackStack() } }
     }
 }

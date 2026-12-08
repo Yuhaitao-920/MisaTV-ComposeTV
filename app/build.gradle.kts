@@ -12,8 +12,8 @@ android {
         applicationId = "com.kniephos.misatv"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "2.0.0-native"
+        versionCode = 2
+        versionName = "2.1.0-native"
     }
 
     buildFeatures {
@@ -63,8 +63,11 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer:1.9.2")
     implementation("androidx.media3:media3-exoplayer-hls:1.9.2")
     implementation("androidx.media3:media3-exoplayer-dash:1.9.2")
+    implementation("androidx.media3:media3-exoplayer-rtsp:1.9.2")
     implementation("androidx.media3:media3-ui:1.9.2")
 
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("org.mozilla:rhino:1.7.14")
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.1")
 
