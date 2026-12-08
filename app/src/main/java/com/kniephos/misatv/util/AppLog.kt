@@ -1,7 +1,9 @@
 package com.kniephos.misatv.util
 
 import android.content.Context
+import android.content.Intent
 import android.util.Log
+import androidx.core.content.FileProvider
 import java.io.File
 import java.io.PrintWriter
 import java.io.StringWriter
@@ -99,5 +101,28 @@ object AppLog {
             if (file.exists()) file.writeText("", Charsets.UTF_8)
             "今日日志已清空"
         }.getOrDefault("清空失败")
+    }
+
+    /** 通过系统分享面板导出今日日志文件。 */
+    fun shareToday(context: Context): String {
+        cleanup()
+        val file = todayFile() ?: return "尚未初始化日志目录"
+        if (!file.exists()) file.writeText("今日暂无运行日志", Charsets.UTF_8)
+        val uri = FileProvider.getUriForFile(
+            context.applicationContext,
+            "${context.packageName}.fileprovider",
+            file,
+        )
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, "MisaTV 运行日志 ${dayFormat.format(Date())}")
+            putExtra(Intent.EXTRA_TEXT, "日志文件：${file.name}")
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(
+            Intent.createChooser(intent, "导出运行日志").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+        return "已打开分享面板：${file.name}"
     }
 }

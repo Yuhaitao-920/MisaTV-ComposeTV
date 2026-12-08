@@ -12,8 +12,8 @@ android {
         applicationId = "com.kniephos.misatv"
         minSdk = 26
         targetSdk = 35
-        versionCode = 5
-        versionName = "2.3.1-phone"
+        versionCode = 6
+        versionName = "2.3.2-phone"
     }
 
     buildFeatures {
@@ -50,6 +50,7 @@ dependencies {
     androidTestImplementation(composeBom)
 
     implementation("androidx.activity:activity-compose:1.10.1")
+    implementation("androidx.core:core-ktx:1.16.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.9.1")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.1")
     implementation("androidx.navigation:navigation-compose:2.9.0")

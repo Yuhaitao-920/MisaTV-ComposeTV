@@ -1,5 +1,8 @@
 package com.kniephos.misatv.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -12,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextFieldDefaults
@@ -23,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.kniephos.misatv.ui.m3.Button
 import androidx.compose.material3.MaterialTheme
@@ -51,6 +56,12 @@ private fun fieldColors() = TextFieldDefaults.colors(
     focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
     focusedTextColor = Color.White, unfocusedTextColor = Color.White,
 )
+
+private fun copyText(context: Context, label: String, text: String): String = runCatching {
+    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
+    "已复制$label：${text.length} 字符"
+}.getOrElse { "复制失败：${it.message ?: "未知错误"}" }
 
 @Composable
 private fun SettingSwitch(label: String, key: String, default: Boolean = false) {
@@ -208,8 +219,10 @@ fun AboutScreen(onBack: () -> Unit) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LogScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
     var content by remember { mutableStateOf("读取中…") }
     var revision by remember { mutableStateOf(0) }
+    var status by remember { mutableStateOf("") }
 
     LaunchedEffect(revision) {
         content = withContext(Dispatchers.IO) { AppLog.readToday() }
@@ -220,15 +233,33 @@ fun LogScreen(onBack: () -> Unit) {
         FlowRow {
             Button(onClick = { revision++ }) { Text("刷新") }
             Spacer(Modifier.width(8.dp))
+            Button(onClick = { status = copyText(context, "运行日志", content) }) { Text("复制全部") }
+            Spacer(Modifier.width(8.dp))
+            Button(onClick = {
+                status = runCatching { AppLog.shareToday(context) }
+                    .getOrElse { "导出失败：${it.message ?: "未知错误"}" }
+            }) { Text("分享/导出文件") }
+            Spacer(Modifier.width(8.dp))
+            Button(onClick = {
+                status = copyText(context, "日志路径", AppLog.todayFile()?.absolutePath.orEmpty())
+            }) { Text("复制路径") }
+            Spacer(Modifier.width(8.dp))
             Button(onClick = {
                 AppLog.clearToday()
                 revision++
+                status = "今日日志已清空"
             }) { Text("清空今日") }
         }
+        if (status.isNotBlank()) {
+            Spacer(Modifier.height(8.dp))
+            Text(status, style = MaterialTheme.typography.bodySmall)
+        }
         Spacer(Modifier.height(12.dp))
-        Text(
-            text = content,
-            style = MaterialTheme.typography.bodySmall,
-        )
+        SelectionContainer {
+            Text(
+                text = content,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
     }
 }

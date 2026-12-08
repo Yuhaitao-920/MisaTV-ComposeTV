@@ -1,6 +1,6 @@
 # MisaTV-ComposeTV
 
-MisaTV 的原生 Kotlin + Jetpack Compose TV 重写版（v2.3.1-phone）。
+MisaTV 的原生 Kotlin + Jetpack Compose TV 重写版（v2.3.2-phone）。
 
 > 该仓库是独立架构重写，**不是** `yagami-hue/MisaTV` 的 1:1 镜像。严格 1:1 镜像见 `Yuhaitao-920/MisaTV-Complete`。
 
@@ -23,7 +23,7 @@ MisaTV 的原生 Kotlin + Jetpack Compose TV 重写版（v2.3.1-phone）。
 | 直播 EPG | M3U 频道解析（tvg-id / group-title / tvg-logo）+ XMLTV 节目单，展示当前节目与后续节目 |
 | 网盘登录 | WebView 扫码登录夸克/百度/阿里/天翼，Cookie 持久化并自动注入播放请求；支持手动粘贴 Cookie |
 | 播放增强 | UA/Referer、进度续播、±10 秒、倍速、音轨切换、字幕开关、弹幕开关、遥控器按键、错误重试 |
-| 运行日志 | `files/logs/yyyy-MM-dd.log` 按天写入，启动与打开日志页时清理 7 天前文件；设置 → 运行日志 可查看 / 刷新 / 清空今日 |
+| 运行日志 | `files/logs/yyyy-MM-dd.log` 按天写入，启动与打开日志页时清理 7 天前文件；设置 → 运行日志 可查看 / 刷新 / 长按选择 / 复制全部 / 分享导出文件 / 复制路径 / 清空今日 |
 | 手机版适配 | 宽度 < 600dp 自动切换触摸布局；顶部栏标题与操作区分行，按钮组自动换行，网格列表限定高度避免溢出/无限测量；显式固定深色主题前景色，修复仅剩按钮/开关可见的黑屏 |
 
 首次使用：首页会自动导入 newwex 配置；也可到 设置 → 站点订阅 手动导入 TVBox 配置订阅，设置 → 蜘蛛 填写加固壳 JAR 地址以启用 `csp_*Guard` 站点。直播源、网盘登录与未配置站点时的内置示例内容保持原有逻辑。
