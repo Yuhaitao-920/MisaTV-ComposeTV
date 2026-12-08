@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.kniephos.misatv.data.AppRepositories
 import com.kniephos.misatv.model.Vod
 import com.kniephos.misatv.spider.SpiderManager
+import com.kniephos.misatv.ui.m3.Text
 import kotlinx.coroutines.delay
 
 @Composable
