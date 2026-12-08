@@ -1,6 +1,6 @@
 # MisaTV-ComposeTV
 
-MisaTV 的原生 Kotlin + Jetpack Compose TV 重写版（v2.1.0）。
+MisaTV 的原生 Kotlin + Jetpack Compose TV 重写版（v2.3.0-phone）。
 
 > 该仓库是独立架构重写，**不是** `yagami-hue/MisaTV` 的 1:1 镜像。严格 1:1 镜像见 `Yuhaitao-920/MisaTV-Complete`。
 
@@ -16,14 +16,17 @@ MisaTV 的原生 Kotlin + Jetpack Compose TV 重写版（v2.1.0）。
 | 模块 | 说明 |
 |---|---|
 | CMS / 订阅 | 添加 TVBox `api.php`（`vod_play_url` 支持 `第1集$url#第2集$url`）或普通 JSON 列表；支持自定义请求头、启用开关、编辑删除、首页缓存 |
+| TVBox 配置订阅 | 内置 `https://9280.kstore.vip/newwex.json`：解析 `sites` / `lives` / `parses` / `rules` / `headers`；`csp_*Guard` 导入为蜘蛛配置，配置加固壳 JAR 后可启用 |
 | Jar 蜘蛛 | `DexClassLoader` 加载 dex 化 jar，反射调用 `init/home/category/detail/search/play`，可自动探测实现类，支持 http/content/本地路径 |
 | JS 蜘蛛 | Rhino 引擎执行标准 TVBox JS 脚本，注入 `js.get` / `js.post` / `js.getWithHeaders` 桥接 |
 | Python 蜘蛛 | 通过可配置远程 HTTP 服务（`POST /spider`，method + script + params）调用 py 脚本 |
 | 直播 EPG | M3U 频道解析（tvg-id / group-title / tvg-logo）+ XMLTV 节目单，展示当前节目与后续节目 |
 | 网盘登录 | WebView 扫码登录夸克/百度/阿里/天翼，Cookie 持久化并自动注入播放请求；支持手动粘贴 Cookie |
 | 播放增强 | UA/Referer、进度续播、±10 秒、倍速、音轨切换、字幕开关、弹幕开关、遥控器按键、错误重试 |
+| 运行日志 | `files/logs/yyyy-MM-dd.log` 按天写入，启动与打开日志页时清理 7 天前文件；设置 → 运行日志 可查看 / 刷新 / 清空今日 |
+| 手机版适配 | 宽度 < 600dp 自动切换触摸布局；顶部栏标题与操作区分行，按钮组自动换行，网格列表限定高度避免溢出/无限测量 |
 
-首次使用：设置 → 站点订阅 添加资源站（或 蜘蛛 添加引擎），设置 → 直播源 填写 M3U/XMLTV 地址，设置 → 网盘 扫码登录。未配置站点时首页使用内置示例内容。
+首次使用：首页会自动导入 newwex 配置；也可到 设置 → 站点订阅 手动导入 TVBox 配置订阅，设置 → 蜘蛛 填写加固壳 JAR 地址以启用 `csp_*Guard` 站点。直播源、网盘登录与未配置站点时的内置示例内容保持原有逻辑。
 
 ## 构建
 

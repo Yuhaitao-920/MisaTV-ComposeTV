@@ -5,6 +5,7 @@ import com.kniephos.misatv.model.HomeRow
 import com.kniephos.misatv.model.PlayProgress
 import com.kniephos.misatv.model.SiteSource
 import com.kniephos.misatv.model.Vod
+import com.kniephos.misatv.util.AppLog
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlinx.coroutines.Dispatchers
@@ -87,7 +88,7 @@ object SiteRepository {
                         if (filtered.isNotEmpty()) rows += HomeRow("${site.name} · $kind", filtered)
                     }
                 }
-            }
+            }.onFailure { AppLog.e("SiteRepository", "刷新站点失败：${site.name} (${site.api})", it) }
         }
         if (rows.isNotEmpty()) {
             SettingsStore.put(KEY_HOME_CACHE, encodeRows(rows).toString())
@@ -103,7 +104,7 @@ object SiteRepository {
                 val sep = if (site.api.contains('?')) '&' else '?'
                 val url = "${site.api}${sep}wd=${java.net.URLEncoder.encode(query, "UTF-8")}"
                 result += parseList(HttpClient.get(url, HttpClient.parseHeaders(site.headers)), site)
-            }
+            }.onFailure { AppLog.e("SiteRepository", "搜索失败：${site.name} 关键词=$query", it) }
         }
         if (result.isNotEmpty()) {
             SettingsStore.put(KEY_SEARCH_CACHE + query, encodeVods(result).toString())
@@ -124,7 +125,7 @@ object SiteRepository {
             val sep = if (site.api.contains('?')) '&' else '?'
             val url = "${site.api}${sep}id=${java.net.URLEncoder.encode(rawId, "UTF-8")}"
             parseList(HttpClient.get(url, HttpClient.parseHeaders(site.headers)), site).firstOrNull()
-        }.getOrNull()
+        }.onFailure { AppLog.e("SiteRepository", "详情读取失败：$id", it) }.getOrNull()
     }
 
     suspend fun playUrl(id: String, episode: Int): String? = withContext(Dispatchers.IO) {
@@ -135,7 +136,7 @@ object SiteRepository {
             val url = "${site.api}${sep}id=${java.net.URLEncoder.encode(rawId, "UTF-8")}&play=$episode"
             val text = HttpClient.get(url, HttpClient.parseHeaders(site.headers))
             parsePlayUrl(text).firstOrNull()?.url
-        }.getOrNull()
+        }.onFailure { AppLog.e("SiteRepository", "播放地址解析失败：$id 第 $episode 集", it) }.getOrNull()
     }
 
     fun splitId(id: String): Pair<String, String> {

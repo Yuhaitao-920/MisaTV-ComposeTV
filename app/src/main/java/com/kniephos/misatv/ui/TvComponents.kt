@@ -26,16 +26,31 @@ import com.kniephos.misatv.ui.m3.Text
 
 @Composable
 fun TvTopBar(title: String, actions: @Composable () -> Unit = {}) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = screenPadding(), vertical = if (isPhone()) 12.dp else 24.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text(
-            text = title,
-            style = if (isPhone()) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,
-        )
-        actions()
+    val topPadding = if (isPhone()) 12.dp else 24.dp
+    val titleStyle = if (isPhone()) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium
+    if (isPhone()) {
+        // 手机窄屏：标题与操作区纵向排列，避免标题 + 多个按钮横向溢出。
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = screenPadding(), vertical = topPadding),
+        ) {
+            Text(
+                text = title,
+                style = titleStyle,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(8.dp))
+            actions()
+        }
+    } else {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = screenPadding(), vertical = topPadding),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(text = title, style = titleStyle)
+            actions()
+        }
     }
 }
 

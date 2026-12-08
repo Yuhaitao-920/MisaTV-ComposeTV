@@ -1,6 +1,9 @@
 package com.kniephos.misatv.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.kniephos.misatv.ui.m3.Button
 import androidx.compose.material3.MaterialTheme
 import com.kniephos.misatv.ui.m3.Text
+import com.kniephos.misatv.data.ConfigRepository
 import com.kniephos.misatv.model.SpiderConfig
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -31,7 +35,8 @@ import kotlinx.coroutines.launch
 import com.kniephos.misatv.spider.SpiderManager
 import java.util.UUID
 
-/** 蜘蛛引擎管理：Jar（dex 化）、JS（Rhino）、Python（远程服务） */
+/** 蜘蛛引擎管理：Jar（dex 化）、JS（Rhino）、Python（远程服务）、newwex 加固壳 */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SpiderManagerScreen(onBack: () -> Unit) {
     var name by remember { mutableStateOf("") }
@@ -40,6 +45,7 @@ fun SpiderManagerScreen(onBack: () -> Unit) {
     var className by remember { mutableStateOf("") }
     var revision by remember { mutableStateOf(0) }
     var testResult by remember { mutableStateOf("") }
+    var shellJar by remember { mutableStateOf(ConfigRepository.shellJar) }
 
     val fieldColors = TextFieldDefaults.colors(
         focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
@@ -48,12 +54,37 @@ fun SpiderManagerScreen(onBack: () -> Unit) {
 
     Column(Modifier.fillMaxSize().padding(screenPadding()).verticalScroll(rememberScrollState())) {
         TvTopBar("蜘蛛引擎")
-        Text("JAR：TVBox dex 化 jar（可填 http/content/本地路径）；JS：标准 TVBox 脚本；Python：远程 spider HTTP 服务地址。", style = MaterialTheme.typography.bodyMedium)
+        Text(
+            "JAR：TVBox dex 化 jar（可填 http/content/本地路径）；JS：标准 TVBox 脚本；Python：远程 spider HTTP 服务地址。",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Spacer(Modifier.height(12.dp))
+        OutlinedTextField(
+            value = shellJar, onValueChange = { shellJar = it },
+            label = { Text("newwex 加固壳 JAR 地址（csp_*Guard 需要）") },
+            modifier = Modifier.fillMaxWidth(), singleLine = true, colors = fieldColors,
+        )
+        Spacer(Modifier.height(8.dp))
+        FlowRow {
+            Button(onClick = { ConfigRepository.applyShellJar(shellJar); revision++ }) { Text("保存壳 JAR") }
+            Spacer(Modifier.width(8.dp))
+            Button(onClick = {
+                ConfigRepository.applyShellJar(shellJar)
+                CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
+                    runCatching { ConfigRepository.importConfig(ConfigRepository.NEWWEX_URL) }
+                }
+                testResult = "已应用壳 JAR，正在重新导入 newwex 配置…"
+            }) { Text("应用并启用 newwex 站点") }
+        }
+        Text(
+            "未配置加固壳 JAR 时，newwex 里的 csp_*Guard 站点会导入为停用状态，避免拖慢首页。",
+            style = MaterialTheme.typography.bodySmall,
+        )
         Spacer(Modifier.height(16.dp))
 
         OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("名称") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = fieldColors)
         Spacer(Modifier.height(8.dp))
-        Row {
+        FlowRow {
             listOf("jar" to "JAR", "js" to "JS", "py" to "Python").forEach { (value, label) ->
                 Button(onClick = { kind = value }, modifier = Modifier.padding(end = 8.dp)) {
                     Text(if (kind == value) "✓ $label" else label)
@@ -65,7 +96,7 @@ fun SpiderManagerScreen(onBack: () -> Unit) {
         Spacer(Modifier.height(8.dp))
         OutlinedTextField(value = className, onValueChange = { className = it }, label = { Text("类名 / 脚本名（可选）") }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = fieldColors)
         Spacer(Modifier.height(12.dp))
-        Row {
+        FlowRow {
             Button(onClick = {
                 if (url.isNotBlank()) {
                     SpiderManager.save(
@@ -87,17 +118,23 @@ fun SpiderManagerScreen(onBack: () -> Unit) {
         Spacer(Modifier.height(8.dp))
         val configs = remember(revision) { SpiderManager.configs() }
         configs.forEach { config ->
-            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                Text("${if (config.enabled) "●" else "○"} ${config.name} [${config.type.uppercase()}]  ${config.url}", modifier = Modifier.weight(1f))
-                Spacer(Modifier.width(8.dp))
-                Button(onClick = { SpiderManager.toggle(config.id); revision++ }) { Text(if (config.enabled) "停用" else "启用") }
-                Spacer(Modifier.width(8.dp))
-                Button(onClick = { SpiderManager.delete(config.id); revision++ }) { Text("删除") }
+            Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                Text(
+                    "${if (config.enabled) "●" else "○"} ${config.name} [${config.type.uppercase()}]  ${config.url.ifBlank { "未配置 JAR" }}",
+                    modifier = Modifier.fillMaxWidth(),
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(4.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { SpiderManager.toggle(config.id); revision++ }) { Text(if (config.enabled) "停用" else "启用") }
+                    Button(onClick = { SpiderManager.delete(config.id); revision++ }) { Text("删除") }
+                }
             }
         }
 
         Spacer(Modifier.height(16.dp))
-        Row {
+        FlowRow {
             Button(onClick = {
                 testResult = "测试 ${SpiderManager.engines().size} 个引擎…"
                 CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {

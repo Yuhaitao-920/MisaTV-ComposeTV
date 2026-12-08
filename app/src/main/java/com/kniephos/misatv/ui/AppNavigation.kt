@@ -104,6 +104,7 @@ fun AppNavigation() {
             composable("group/{key}") { backStack ->
                 SettingsGroupScreen(backStack.arguments?.getString("key").orEmpty()) { nav.popBackStack() }
             }
+            composable("logs") { LogScreen { nav.popBackStack() } }
             composable("site") { SiteManagerScreen { nav.popBackStack() } }
             composable("drive") {
                 DriveScreen(onBack = { nav.popBackStack() }, onLogin = { nav.navigate("drivelogin/$it") })

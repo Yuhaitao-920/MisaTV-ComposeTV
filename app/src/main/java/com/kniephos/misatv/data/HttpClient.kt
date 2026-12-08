@@ -4,6 +4,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import com.kniephos.misatv.util.AppLog
 import java.util.concurrent.TimeUnit
 
 /**
@@ -46,10 +47,15 @@ object HttpClient {
     }
 
     fun get(url: String, headers: Map<String, String> = emptyMap(), ua: String = DEFAULT_UA): String {
-        val response = client.newCall(build(url, headers, ua).get().build()).execute()
-        return response.use { resp ->
-            if (!resp.isSuccessful) error("HTTP ${resp.code}: $url")
-            resp.body?.string().orEmpty()
+        return try {
+            val response = client.newCall(build(url, headers, ua).get().build()).execute()
+            response.use { resp ->
+                if (!resp.isSuccessful) error("HTTP ${resp.code}: $url")
+                resp.body?.string().orEmpty()
+            }
+        } catch (e: Exception) {
+            AppLog.e("HttpClient", "GET 失败：$url", e)
+            throw e
         }
     }
 
@@ -60,11 +66,16 @@ object HttpClient {
         ua: String = DEFAULT_UA,
         mediaType: String = "application/json; charset=utf-8",
     ): String {
-        val payload = body.toRequestBody(mediaType.toMediaType())
-        val response = client.newCall(build(url, headers, ua).post(payload).build()).execute()
-        return response.use { resp ->
-            if (!resp.isSuccessful) error("HTTP ${resp.code}: $url")
-            resp.body?.string().orEmpty()
+        return try {
+            val payload = body.toRequestBody(mediaType.toMediaType())
+            val response = client.newCall(build(url, headers, ua).post(payload).build()).execute()
+            response.use { resp ->
+                if (!resp.isSuccessful) error("HTTP ${resp.code}: $url")
+                resp.body?.string().orEmpty()
+            }
+        } catch (e: Exception) {
+            AppLog.e("HttpClient", "POST 失败：$url", e)
+            throw e
         }
     }
 

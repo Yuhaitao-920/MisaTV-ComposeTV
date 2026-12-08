@@ -39,6 +39,7 @@ import com.kniephos.misatv.ui.m3.Text
 import com.kniephos.misatv.data.HttpClient
 import com.kniephos.misatv.data.SettingsStore
 import com.kniephos.misatv.data.SiteRepository
+import com.kniephos.misatv.ui.isPhone
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -159,7 +160,7 @@ fun PlayerScreen(
                     .align(Alignment.TopStart)
                     .fillMaxWidth()
                     .background(ComposeColor(0x99000000))
-                    .padding(24.dp),
+                    .padding(if (isPhone()) 12.dp else 24.dp),
             ) {
                 Text(title, style = androidx.compose.material3.MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(8.dp))
@@ -183,7 +184,8 @@ fun PlayerScreen(
             }
 
             FlowRow(
-                modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp),
+                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                    .padding(horizontal = if (isPhone()) 8.dp else 12.dp, vertical = 12.dp),
                 horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
             ) {
                 Button(onClick = { controller.skip(-10_000) }) { Text("⏪ 10秒") }

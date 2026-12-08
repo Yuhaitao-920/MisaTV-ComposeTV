@@ -8,8 +8,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -76,7 +79,7 @@ fun LiveScreen(onPlay: (String) -> Unit, onConfig: () -> Unit) {
         }
 
         Spacer(Modifier.height(16.dp))
-        LazyColumn {
+        LazyColumn(modifier = Modifier.weight(1f)) {
             items(visible) { ch ->
                 val now = LiveRepository.currentProgram(ch.id, programs)
                 Card(
@@ -100,7 +103,7 @@ fun LiveScreen(onPlay: (String) -> Unit, onConfig: () -> Unit) {
 fun LiveSourceConfigScreen(onBack: () -> Unit) {
     var m3u by remember { mutableStateOf(LiveRepository.m3uUrl) }
     var epg by remember { mutableStateOf(LiveRepository.epgUrl) }
-    Column(Modifier.fillMaxSize().padding(screenPadding())) {
+    Column(Modifier.fillMaxSize().padding(screenPadding()).verticalScroll(rememberScrollState())) {
         TvTopBar("直播源设置") { Button(onClick = onBack) { Text("返回") } }
         Spacer(Modifier.height(16.dp))
         androidx.compose.material3.OutlinedTextField(

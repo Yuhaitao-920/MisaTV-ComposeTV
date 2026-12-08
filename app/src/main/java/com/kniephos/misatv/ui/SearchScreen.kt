@@ -3,8 +3,10 @@ package com.kniephos.misatv.ui
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -43,11 +45,17 @@ fun SearchScreen(onDetail: (String) -> Unit) {
     }
 
     Column(Modifier.fillMaxSize().padding(screenPadding())) {
-        TextField(value = query, onValueChange = { query = it }, label = { androidx.compose.material3.Text("搜索影片 / 演员 / 分类") })
+        TextField(
+            value = query,
+            onValueChange = { query = it },
+            label = { androidx.compose.material3.Text("搜索影片 / 演员 / 分类") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+        )
         Spacer(Modifier.height(12.dp))
         Text(status)
         Spacer(Modifier.height(12.dp))
-        LazyVerticalGrid(columns = GridCells.Adaptive(gridMinWidth())) {
+        LazyVerticalGrid(columns = GridCells.Adaptive(gridMinWidth()), modifier = Modifier.weight(1f)) {
             items(results) { vod -> VodCard(vod = vod, onClick = { onDetail(vod.id) }) }
         }
     }

@@ -5,6 +5,8 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,6 +33,7 @@ import com.kniephos.misatv.data.DriveRepository
 import com.kniephos.misatv.data.HttpClient
 
 /** 网盘扫码登录：内嵌网页扫码，成功后持久化 Cookie；也可手动粘贴 Cookie */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DriveLoginScreen(id: String, onBack: () -> Unit) {
     val account = DriveRepository.account(id)
@@ -85,7 +88,7 @@ fun DriveLoginScreen(id: String, onBack: () -> Unit) {
             ),
         )
         Spacer(Modifier.height(8.dp))
-        Row {
+        FlowRow {
             Button(onClick = {
                 if (manual.isNotBlank()) {
                     DriveRepository.saveCookie(id, manual)

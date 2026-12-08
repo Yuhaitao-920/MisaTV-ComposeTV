@@ -12,6 +12,7 @@ import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import com.kniephos.misatv.util.AppLog
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -62,6 +63,7 @@ class PlayerController(
             }
             override fun onPlayerError(playbackError: androidx.media3.common.PlaybackException) {
                 _error.value = playbackError.message ?: "播放失败"
+                AppLog.e("PlayerController", "播放失败：${currentUrl.ifBlank { "(空地址)" }} · ${_error.value}", playbackError)
             }
         })
     }

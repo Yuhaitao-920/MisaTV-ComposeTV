@@ -1,6 +1,9 @@
 package com.kniephos.misatv.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,11 +34,15 @@ import com.kniephos.misatv.data.HttpClient
 import com.kniephos.misatv.data.SettingsStore
 import com.kniephos.misatv.data.SiteRepository
 import com.kniephos.misatv.spider.SpiderManager
+import com.kniephos.misatv.util.AppLog
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private val groups = listOf(
     "appearance" to "外观", "playback" to "播放", "content" to "内容", "data" to "数据",
     "features" to "功能", "subtitle" to "字幕", "picture" to "画面", "network" to "网络",
-    "site" to "站点订阅", "live" to "直播源", "drive" to "网盘", "spider" to "蜘蛛", "about" to "关于",
+    "site" to "站点订阅", "live" to "直播源", "drive" to "网盘", "spider" to "蜘蛛",
+    "logs" to "运行日志", "about" to "关于",
 )
 
 @Composable
@@ -63,17 +71,16 @@ private fun SettingTextField(label: String, key: String, default: String = "") {
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(onGroup: (String) -> Unit, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(screenPadding()).verticalScroll(rememberScrollState())) {
         TvTopBar("设置")
-        groups.chunked(3).forEach { row ->
-            Row(modifier = Modifier.padding(vertical = 8.dp)) {
-                row.forEach { (key, label) ->
-                    Button(onClick = {
-                        onGroup(if (key in listOf("site", "live", "drive", "spider", "about")) key else "group/$key")
-                    }, modifier = Modifier.width(if (isPhone()) 150.dp else 220.dp).padding(end = 8.dp)) { Text(label) }
-                }
+        FlowRow(modifier = Modifier.padding(vertical = 8.dp)) {
+            groups.forEach { (key, label) ->
+                Button(onClick = {
+                    onGroup(if (key in listOf("site", "live", "drive", "spider", "logs", "about")) key else "group/$key")
+                }, modifier = Modifier.width(if (isPhone()) 140.dp else 220.dp).padding(end = 8.dp)) { Text(label) }
             }
         }
         Spacer(Modifier.height(24.dp))
@@ -81,6 +88,7 @@ fun SettingsScreen(onGroup: (String) -> Unit, onBack: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsGroupScreen(group: String, onBack: () -> Unit) {
     val key = group.removePrefix("group/")
@@ -116,10 +124,12 @@ fun SettingsGroupScreen(group: String, onBack: () -> Unit) {
                 SettingSwitch("深色主题", "dark_theme", true)
             }
             "picture" -> {
-                listOf("自动", "高清", "流畅").forEach { q ->
-                    val selected = SettingsStore.get("quality", "自动") == q
-                    Button(onClick = { SettingsStore.put("quality", q) }, modifier = Modifier.padding(end = 8.dp)) {
-                        Text(if (selected) "✓ $q" else q)
+                FlowRow {
+                    listOf("自动", "高清", "流畅").forEach { q ->
+                        val selected = SettingsStore.get("quality", "自动") == q
+                        Button(onClick = { SettingsStore.put("quality", q) }, modifier = Modifier.padding(end = 8.dp)) {
+                            Text(if (selected) "✓ $q" else q)
+                        }
                     }
                 }
                 SettingSwitch("硬解码优先", "hw_decode", true)
@@ -177,7 +187,7 @@ fun SpiderScreen(onBack: () -> Unit, onManage: () -> Unit) {
 
 @Composable
 fun AboutScreen(onBack: () -> Unit) {
-    Column(Modifier.fillMaxSize().padding(screenPadding())) {
+    Column(Modifier.fillMaxSize().padding(screenPadding()).verticalScroll(rememberScrollState())) {
         TvTopBar("关于") { Button(onClick = onBack) { Text("返回") } }
         Text("MisaTV Compose TV 原生重写版", style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(8.dp))
@@ -186,5 +196,33 @@ fun AboutScreen(onBack: () -> Unit) {
         Text("直播：M3U + XMLTV EPG；网盘：WebView 扫码登录")
         Spacer(Modifier.height(16.dp))
         Text("历史记录 ${AppRepositories.history().size} 条")
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun LogScreen(onBack: () -> Unit) {
+    var content by remember { mutableStateOf("读取中…") }
+    var revision by remember { mutableStateOf(0) }
+
+    LaunchedEffect(revision) {
+        content = withContext(Dispatchers.IO) { AppLog.readToday() }
+    }
+
+    Column(Modifier.fillMaxSize().padding(screenPadding()).verticalScroll(rememberScrollState())) {
+        TvTopBar("运行日志 · 按天保留 7 天") { Button(onClick = onBack) { Text("返回") } }
+        FlowRow {
+            Button(onClick = { revision++ }) { Text("刷新") }
+            Spacer(Modifier.width(8.dp))
+            Button(onClick = {
+                AppLog.clearToday()
+                revision++
+            }) { Text("清空今日") }
+        }
+        Spacer(Modifier.height(12.dp))
+        Text(
+            text = content,
+            style = MaterialTheme.typography.bodySmall,
+        )
     }
 }

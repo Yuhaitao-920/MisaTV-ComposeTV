@@ -1,15 +1,16 @@
 package com.kniephos.misatv.ui
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -31,6 +32,7 @@ import coil.compose.rememberAsyncImagePainter
 import com.kniephos.misatv.data.AppRepositories
 import com.kniephos.misatv.data.SettingsStore
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DetailScreen(id: String, onPlay: (String, Int) -> Unit, onBack: () -> Unit) {
     var vod by remember(id) { mutableStateOf(AppRepositories.detail(id)) }
@@ -64,23 +66,28 @@ fun DetailScreen(id: String, onPlay: (String, Int) -> Unit, onBack: () -> Unit) 
                 )
             }
             Column(Modifier.padding(screenPadding())) {
-                Text(text = item.title, style = MaterialTheme.typography.displaySmall)
+                Text(
+                    text = item.title,
+                    style = if (isPhone()) MaterialTheme.typography.titleLarge else MaterialTheme.typography.displaySmall,
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
                 Spacer(Modifier.height(8.dp))
                 Text(text = item.subtitle)
                 Text(text = "${item.category} · ${item.year} · ${item.rating}")
             }
         }
-        Row(Modifier.padding(horizontal = screenPadding(), vertical = 16.dp)) {
+        FlowRow(
+            modifier = Modifier.padding(horizontal = screenPadding(), vertical = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             Button(onClick = { onPlay(item.id, 0) }) { Text("播放") }
-            Spacer(Modifier.width(16.dp))
             Button(onClick = { favorite = AppRepositories.toggleFavorite(item.id) }) {
                 Text(if (favorite) "★ 已收藏" else "☆ 收藏")
             }
-            Spacer(Modifier.width(16.dp))
             Button(onClick = { downloaded = AppRepositories.toggleDownload(item.id) }) {
                 Text(if (downloaded) "✓ 已标记" else "标记下载")
             }
-            Spacer(Modifier.width(16.dp))
             Button(onClick = onBack) { Text("返回") }
         }
         Text(text = item.description, modifier = Modifier.padding(horizontal = screenPadding()))

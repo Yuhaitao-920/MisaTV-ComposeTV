@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.kniephos.misatv.data.AppRepositories
+import com.kniephos.misatv.data.ConfigRepository
 import com.kniephos.misatv.spider.SpiderManager
 import com.kniephos.misatv.ui.m3.Button
 import com.kniephos.misatv.ui.m3.Text
@@ -27,11 +28,17 @@ fun HomeScreen(onDetail: (String) -> Unit, onNavigate: (String) -> Unit) {
     var status by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
+        val configResult = runCatching { ConfigRepository.ensureDefaultImported() }.getOrNull()
         val siteRows = runCatching { AppRepositories.refreshHome() }.getOrDefault(emptyList())
         val spiderRows = runCatching { SpiderManager.home() }.getOrDefault(emptyList())
         val combined = siteRows + spiderRows
         if (combined.isNotEmpty()) rows = combined
-        status = if (combined.isEmpty()) "使用内置示例内容 · 请在设置中添加站点" else "已加载 ${combined.sumOf { it.items.size }} 条内容"
+        val configTip = configResult?.message?.let { "；$it" }.orEmpty()
+        status = if (combined.isEmpty()) {
+            "使用内置示例内容 · 请在设置中添加站点$configTip"
+        } else {
+            "已加载 ${combined.sumOf { it.items.size }} 条内容$configTip"
+        }
     }
 
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {

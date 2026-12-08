@@ -1,6 +1,9 @@
 package com.kniephos.misatv.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,11 +26,19 @@ import androidx.compose.ui.unit.dp
 import com.kniephos.misatv.ui.m3.Button
 import androidx.compose.material3.MaterialTheme
 import com.kniephos.misatv.ui.m3.Text
+import com.kniephos.misatv.data.ConfigImportResult
+import com.kniephos.misatv.data.ConfigRepository
 import com.kniephos.misatv.data.SiteRepository
 import com.kniephos.misatv.model.SiteSource
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.UUID
 
-/** 站点与订阅管理：TVBox CMS / 普通 JSON 订阅均可添加，配置落盘持久化 */
+/** 站点与订阅管理：TVBox CMS / 普通 JSON 订阅 / newwex 配置订阅均可添加，配置落盘持久化 */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SiteManagerScreen(onBack: () -> Unit) {
     var name by remember { mutableStateOf("") }
@@ -36,10 +47,46 @@ fun SiteManagerScreen(onBack: () -> Unit) {
     var headers by remember { mutableStateOf("") }
     var editingId by remember { mutableStateOf<String?>(null) }
     var revision by remember { mutableStateOf(0) }
+    var configUrl by remember { mutableStateOf(ConfigRepository.NEWWEX_URL) }
+    var importStatus by remember { mutableStateOf("") }
 
     Column(Modifier.fillMaxSize().padding(screenPadding()).verticalScroll(rememberScrollState())) {
         TvTopBar("站点与订阅")
-        Text("支持 api.php（TVBox CMS）与普通 JSON 列表；自定义请求头每行一条 Key: Value", style = MaterialTheme.typography.bodyMedium)
+        Text(
+            "支持 api.php（TVBox CMS）、普通 JSON 列表与 newwex 这类 TVBox 配置订阅；自定义请求头每行一条 Key: Value",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Spacer(Modifier.height(16.dp))
+
+        OutlinedTextField(
+            value = configUrl, onValueChange = { configUrl = it },
+            label = { Text("TVBox 配置订阅地址（sites / lives / parses）") },
+            modifier = Modifier.fillMaxWidth(), singleLine = true,
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
+                focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+            ),
+        )
+        Spacer(Modifier.height(8.dp))
+        FlowRow {
+            Button(onClick = {
+                importStatus = "正在导入配置…"
+                CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
+                    val result = runCatching { ConfigRepository.importConfig(configUrl.trim()) }
+                        .getOrElse { ConfigImportResult(0, 0, 0, "导入失败：${it.message.orEmpty()}") }
+                    withContext(Dispatchers.Main) {
+                        importStatus = result.message
+                        revision++
+                    }
+                }
+            }) { Text("导入配置订阅") }
+            Spacer(Modifier.width(8.dp))
+            Button(onClick = { configUrl = ConfigRepository.NEWWEX_URL }) { Text("填入 newwex") }
+        }
+        if (importStatus.isNotBlank()) {
+            Spacer(Modifier.height(8.dp))
+            Text(importStatus, style = MaterialTheme.typography.bodySmall)
+        }
         Spacer(Modifier.height(16.dp))
 
         OutlinedTextField(
@@ -70,7 +117,7 @@ fun SiteManagerScreen(onBack: () -> Unit) {
         )
         Spacer(Modifier.height(12.dp))
 
-        Row {
+        FlowRow {
             listOf("cms" to "TVBox CMS", "json" to "JSON 订阅").forEach { (value, label) ->
                 Button(onClick = { kind = value }, modifier = Modifier.padding(end = 8.dp)) {
                     Text(if (kind == value) "✓ $label" else label)
@@ -78,7 +125,7 @@ fun SiteManagerScreen(onBack: () -> Unit) {
             }
         }
         Spacer(Modifier.height(12.dp))
-        Row {
+        FlowRow {
             Button(onClick = {
                 if (api.isNotBlank()) {
                     SiteRepository.saveSite(
@@ -100,21 +147,23 @@ fun SiteManagerScreen(onBack: () -> Unit) {
         Spacer(Modifier.height(8.dp))
         val siteList = remember(revision) { SiteRepository.sites().filter { it.type != "demo" } }
         siteList.forEach { site ->
-            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+            Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                 Text(
                     "${if (site.enabled) "●" else "○"} ${site.name}  ·  ${site.api}",
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.fillMaxWidth(),
                     style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 )
-                Spacer(Modifier.width(8.dp))
-                Button(onClick = { SiteRepository.toggleSite(site.id); revision++ }) { Text(if (site.enabled) "停用" else "启用") }
-                Spacer(Modifier.width(8.dp))
-                Button(onClick = {
-                    editingId = site.id; name = site.name; api = site.api
-                    kind = site.type; headers = site.headers
-                }) { Text("编辑") }
-                Spacer(Modifier.width(8.dp))
-                Button(onClick = { SiteRepository.deleteSite(site.id); revision++ }) { Text("删除") }
+                Spacer(Modifier.height(4.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { SiteRepository.toggleSite(site.id); revision++ }) { Text(if (site.enabled) "停用" else "启用") }
+                    Button(onClick = {
+                        editingId = site.id; name = site.name; api = site.api
+                        kind = site.type; headers = site.headers
+                    }) { Text("编辑") }
+                    Button(onClick = { SiteRepository.deleteSite(site.id); revision++ }) { Text("删除") }
+                }
             }
         }
         Spacer(Modifier.height(24.dp))
