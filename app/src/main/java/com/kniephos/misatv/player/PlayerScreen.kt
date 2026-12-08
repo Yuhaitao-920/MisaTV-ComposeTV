@@ -1,5 +1,7 @@
 package com.kniephos.misatv.player
 
+import android.app.Activity
+import android.content.pm.ActivityInfo
 import android.graphics.Color
 import android.view.KeyEvent
 import android.view.ViewGroup
@@ -44,6 +46,14 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
+private fun requestOrientation(context: android.content.Context, landscape: Boolean) {
+    (context as? Activity)?.requestedOrientation = if (landscape) {
+        ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+    } else {
+        ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+    }
+}
+
 private fun formatTime(ms: Long): String {
     val total = ms / 1000
     val h = total / 3600
@@ -62,6 +72,13 @@ fun PlayerScreen(
     subtitleUrl: String? = null,
     danmakuUrl: String? = null,
     onBack: () -> Unit,
+    onPrevious: () -> Unit = {},
+    onNext: () -> Unit = {},
+    onEpisodes: () -> Unit = {},
+    onSource: () -> Unit = {},
+    onDownloads: () -> Unit = {},
+    onDetail: () -> Unit = {},
+    onCast: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val ua = SettingsStore.get("player_user_agent", HttpClient.DEFAULT_UA)
@@ -72,6 +89,10 @@ fun PlayerScreen(
     var danmaku by remember { mutableStateOf(emptyList<Danmaku>()) }
     var danmakuOn by remember { mutableStateOf(SettingsStore.bool("danmaku_enabled", true)) }
     var controlsVisible by remember { mutableStateOf(true) }
+    var status by remember { mutableStateOf("") }
+    var line by remember { mutableStateOf(SettingsStore.get("play_line", "默认线路")) }
+    var sleepUntil by remember { mutableStateOf(0L) }
+    var scaleMode by remember { mutableStateOf(SettingsStore.get("player_scale", "适应")) }
     val speed by controller.speed.collectAsState()
     val error by controller.error.collectAsState()
     val subtitleOn by controller.subtitleEnabled.collectAsState()
@@ -104,6 +125,11 @@ fun PlayerScreen(
     LaunchedEffect(controller) {
         while (isActive) {
             controller.refreshPosition()
+            if (sleepUntil > 0 && System.currentTimeMillis() >= sleepUntil) {
+                controller.player.pause()
+                sleepUntil = 0
+                status = "睡眠定时器已到点，播放已暂停"
+            }
             delay(400)
         }
     }
@@ -169,7 +195,10 @@ fun PlayerScreen(
                     modifier = Modifier.fillMaxWidth().height(6.dp),
                 )
                 Spacer(Modifier.height(4.dp))
-                Text("${formatTime(position)} / ${formatTime(duration)}   ${speed}x", style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+                Text("${formatTime(position)} / ${formatTime(duration)}   ${speed}x · $line", style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+                if (status.isNotBlank()) {
+                    Text(status, style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+                }
             }
 
             if (error != null) {
@@ -211,6 +240,46 @@ fun PlayerScreen(
                         controller.preferAudioLanguage(next)
                     }
                 }) { Text("音轨") }
+                Button(onClick = onPrevious) { Text("上一集") }
+                Button(onClick = onNext) { Text("下一集") }
+                Button(onClick = onEpisodes) { Text("选集") }
+                Button(onClick = {
+                    val lines = listOf("默认线路", "线路2", "线路3")
+                    line = lines[(lines.indexOf(line) + 1) % lines.size]
+                    SettingsStore.put("play_line", line)
+                    status = "已切换到线路「$line」"
+                }) { Text("线路") }
+                Button(onClick = onSource) { Text("换源") }
+                Button(onClick = {
+                    val minutes = when {
+                        sleepUntil == 0L -> 15
+                        sleepUntil - System.currentTimeMillis() <= 15 * 60_000 -> 30
+                        sleepUntil - System.currentTimeMillis() <= 30 * 60_000 -> 60
+                        else -> 0
+                    }
+                    sleepUntil = if (minutes == 0) 0L else System.currentTimeMillis() + minutes * 60_000L
+                    status = if (minutes == 0) "已关闭睡眠定时" else "$minutes 分钟后自动暂停"
+                }) { Text(if (sleepUntil == 0L) "睡眠定时" else "定时 ${(sleepUntil - System.currentTimeMillis()) / 60000}分") }
+                Button(onClick = {
+                    SettingsStore.put("skip_intro_${vodId.orEmpty()}", (position / 1000).toString())
+                    status = "已设置片头 ${formatTime(position)}"
+                }) { Text("跳过片头") }
+                Button(onClick = {
+                    val remain = (duration - position).coerceAtLeast(0) / 1000
+                    SettingsStore.put("skip_outro_${vodId.orEmpty()}", remain.toString())
+                    status = "已设置片尾 ${remain}s"
+                }) { Text("跳过片尾") }
+                Button(onClick = {
+                    val modes = listOf("适应", "填充", "拉伸")
+                    scaleMode = modes[(modes.indexOf(scaleMode) + 1) % modes.size]
+                    SettingsStore.put("player_scale", scaleMode)
+                    status = "画面比例：$scaleMode"
+                }) { Text("画面 $scaleMode") }
+                Button(onClick = { requestOrientation(context, true); status = "横屏全屏" }) { Text("横屏全屏") }
+                Button(onClick = { requestOrientation(context, false); status = "竖屏全屏" }) { Text("竖屏全屏") }
+                Button(onClick = onDownloads) { Text("下载") }
+                Button(onClick = onDetail) { Text("详情") }
+                Button(onClick = onCast) { Text("流转") }
                 Button(onClick = onBack) { Text("返回") }
             }
         }

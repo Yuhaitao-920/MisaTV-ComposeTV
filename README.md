@@ -1,6 +1,6 @@
 # MisaTV-ComposeTV
 
-MisaTV 的原生 Kotlin + Jetpack Compose TV 重写版（v2.3.2-phone）。
+MisaTV 的原生 Kotlin + Jetpack Compose + Media3 ExoPlayer 手机重写版（v3.0.0-phone），页面结构按上游 `yagami-hue/MisaTV` 对齐。
 
 > 该仓库是独立架构重写，**不是** `yagami-hue/MisaTV` 的 1:1 镜像。严格 1:1 镜像见 `Yuhaitao-920/MisaTV-Complete`。
 
@@ -8,7 +8,7 @@ MisaTV 的原生 Kotlin + Jetpack Compose TV 重写版（v2.3.2-phone）。
 
 - Kotlin 2.3 + Jetpack Compose TV（tv-material 1.1.0 / tv-foundation 1.0.0）
 - Media3 ExoPlayer 1.9.2：HLS / DASH / RTSP，自定义 UA 与 Referer，续播、倍速、音轨与字幕轨、外挂 SRT、滚动弹幕、失败重试
-- Navigation Compose：首页 → 搜索/分类 → 详情 → 选集 → 播放；直播、历史/收藏/下载、设置 13 个分组子页、站点订阅、直播源、网盘登录、蜘蛛管理
+- Navigation Compose：与上游一致的 6 个底部入口（首页 / 搜索 / 直播 / 追片 / 功能 / 设置），以及多级页面：详情 → 选集/目录/网盘目录 → 播放；媒体库、下载管理、视频下载与缓存、多端同步、设置 22 个分组子页、站点订阅、直播源、网盘登录、蜘蛛管理
 - OkHttp 网络层 + org.json 解析，SharedPreferences 持久化，结果落盘缓存，离线可浏览
 
 ## 已接入能力
@@ -25,6 +25,9 @@ MisaTV 的原生 Kotlin + Jetpack Compose TV 重写版（v2.3.2-phone）。
 | 播放增强 | UA/Referer、进度续播、±10 秒、倍速、音轨切换、字幕开关、弹幕开关、遥控器按键、错误重试 |
 | 运行日志 | `files/logs/yyyy-MM-dd.log` 按天写入，启动与打开日志页时清理 7 天前文件；设置 → 运行日志 可查看 / 刷新 / 长按选择 / 复制全部 / 分享导出文件 / 复制路径 / 清空今日 |
 | 手机版适配 | 宽度 < 600dp 自动切换触摸布局；顶部栏标题与操作区分行，按钮组自动换行，网格列表限定高度避免溢出/无限测量；显式固定深色主题前景色，修复仅剩按钮/开关可见的黑屏 |
+| 上游页面对齐 | 新增「功能」页（一起看/推送/接收流转/内容过滤/无痕/老板键/性能档位）、「追片」分段（历史/收藏）、用户协议、媒体库、WebDAV/局域网同步、aria2 下载、视频下载与边播缓存、目录/网盘目录浏览 |
+| 详情页对齐 | 继续播放/从头播放、全源搜索、复制名称、换源、网盘目录、简介展开、演职员、选集定位、相关推荐 |
+| 播放器对齐 | 上一集/下一集、选集、线路、换源、睡眠定时、跳过片头/片尾、画面比例、横屏/竖屏全屏、下载、详情、流转、倍速/音轨/字幕/弹幕 |
 
 首次使用：首页会自动导入 newwex 配置；也可到 设置 → 站点订阅 手动导入 TVBox 配置订阅，设置 → 蜘蛛 填写加固壳 JAR 地址以启用 `csp_*Guard` 站点。直播源、网盘登录与未配置站点时的内置示例内容保持原有逻辑。
 

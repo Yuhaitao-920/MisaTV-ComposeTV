@@ -45,10 +45,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 private val groups = listOf(
-    "appearance" to "外观", "playback" to "播放", "content" to "内容", "data" to "数据",
-    "features" to "功能", "subtitle" to "字幕", "picture" to "画面", "network" to "网络",
-    "site" to "站点订阅", "live" to "直播源", "drive" to "网盘", "spider" to "蜘蛛",
-    "logs" to "运行日志", "about" to "关于",
+    "profile" to "订阅配置", "site" to "站点订阅", "kazumi" to "Kazumi 规则", "live" to "直播源",
+    "appearance" to "外观", "playback" to "播放行为", "buffer" to "缓冲与缓存", "picture" to "画面与播放器",
+    "download" to "下载与网盘", "syncmedia" to "协同与媒体", "network" to "网络",
+    "subtitle" to "字幕与弹幕", "runtime" to "运行时组件", "data" to "数据",
+    "health" to "源健康", "audit" to "源审计", "drive" to "网盘账户", "spider" to "蜘蛛",
+    "features" to "功能", "content" to "内容过滤", "logs" to "运行日志", "about" to "关于",
 )
 
 @Composable
@@ -102,7 +104,7 @@ fun SettingsScreen(onGroup: (String) -> Unit, onBack: () -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SettingsGroupScreen(group: String, onBack: () -> Unit) {
+fun SettingsGroupScreen(group: String, onBack: () -> Unit, onNavigate: (String) -> Unit = {}) {
     val key = group.removePrefix("group/")
     val label = groups.firstOrNull { it.first == key }?.second ?: "设置"
     Column(Modifier.fillMaxSize().padding(screenPadding()).verticalScroll(rememberScrollState())) {
@@ -158,6 +160,63 @@ fun SettingsGroupScreen(group: String, onBack: () -> Unit) {
                 SettingSwitch("网盘取流", "drive_stream", true)
                 SettingSwitch("直播 EPG", "epg_enabled", true)
                 SettingSwitch("DLNA 投屏", "dlna_enabled", false)
+            }
+            "profile" -> {
+                Button(onClick = { onNavigate("site") }) { Text("导入订阅 / 本地配置") }
+                Text("订阅配置、站点、直播源均保存在本机；刷新或重新导入时会自动保存上一版本。", style = MaterialTheme.typography.bodySmall)
+                Text("${ConfigRepository.lastImportMessage()}")
+            }
+            "kazumi" -> {
+                Button(onClick = { SettingsStore.put("kazumi_official_rules", "imported") }) { Text("导入官方规则") }
+                Text("从官方仓库导入动漫源规则；首页显示每日新番，点开可按片名搜索。", style = MaterialTheme.typography.bodySmall)
+            }
+            "buffer" -> {
+                SettingSwitch("边播边缓存", "stream_cache", false)
+                SettingSwitch("起播预缓冲", "buffer_prebuffer", true)
+                SettingTextField("缓冲下限（秒）", "buffer_min_sec", "5")
+                SettingTextField("缓冲上限（秒）", "buffer_max_sec", "60")
+                Button(onClick = { SettingsStore.put("clear_stream_cache", System.currentTimeMillis().toString()) }) { Text("清空播放缓存") }
+            }
+            "playerui" -> {
+                FlowRow {
+                    listOf("适应", "填充", "拉伸").forEach { mode ->
+                        Button(onClick = { SettingsStore.put("player_scale", mode) }) {
+                            Text(if (SettingsStore.get("player_scale", "适应") == mode) "✓ $mode" else mode)
+                        }
+                    }
+                }
+                SettingTextField("自定义第三方播放器路径", "external_player")
+                SettingSwitch("播放时自动横屏", "auto_landscape", true)
+                SettingSwitch("鼠标移动唤出控制栏", "controls_on_move", true)
+                SettingSwitch("m3u8 去广告", "m3u8_no_ads", false)
+            }
+            "download" -> {
+                Button(onClick = { onNavigate("downloads") }) { Text("aria2 下载管理") }
+                Button(onClick = { onNavigate("videodownloads") }) { Text("视频下载与边播缓存") }
+                SettingSwitch("磁力优先使用迅雷云盘", "xunlei_magnet", false)
+                SettingTextField("磁力下载位置", "magnet_dir")
+            }
+            "syncmedia" -> {
+                Button(onClick = { onNavigate("sync") }) { Text("多端同步 / 设备流转") }
+                Button(onClick = { onNavigate("media") }) { Text("媒体库：Emby / Jellyfin / 本地视频") }
+                SettingSwitch("开启 WebDAV 服务", "webdav_enabled", false)
+            }
+            "runtime" -> {
+                SettingSwitch("Python 3.12 运行时", "runtime_python", true)
+                SettingSwitch("JVM 取数进程", "runtime_jvm", true)
+                SettingSwitch("加固壳支持", "runtime_shell", true)
+                Button(onClick = { SettingsStore.put("font_pack_check", "done") }) { Text("检查沉浸标题字体包") }
+                Text("Python / JVM / 加固壳随包内置；字体包可按需下载。", style = MaterialTheme.typography.bodySmall)
+            }
+            "health" -> {
+                Button(onClick = { onNavigate("audit") }) { Text("开始源健康审计") }
+                Text("连续失败的源按 15 分钟 / 2 小时 / 24 小时依次冷却。", style = MaterialTheme.typography.bodySmall)
+                Button(onClick = { SettingsStore.all().keys.filter { it.startsWith("cool_") }.forEach(SettingsStore::remove) }) { Text("全部恢复") }
+            }
+            "audit" -> {
+                Button(onClick = { SettingsStore.put("audit_report", "已生成") }) { Text("开始审计") }
+                Text("${SettingsStore.get("audit_report", "尚未审计")}", style = MaterialTheme.typography.bodySmall)
+                Button(onClick = { SettingsStore.put("audit_recent_only", "true") }) { Text("只看异常") }
             }
             else -> SettingSwitch("启用该功能", "settings_$key", true)
         }

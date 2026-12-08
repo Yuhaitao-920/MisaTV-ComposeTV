@@ -16,11 +16,12 @@ val mainNavItems = listOf(
     NavItem("home", "首页", R.drawable.ic_home),
     NavItem("search", "搜索", R.drawable.ic_search),
     NavItem("live", "直播", R.drawable.ic_live),
-    NavItem("library/favorites", "收藏", R.drawable.ic_favorite),
+    NavItem("chase", "追片", R.drawable.ic_favorite),
+    NavItem("features", "功能", R.drawable.ic_widgets),
     NavItem("settings", "设置", R.drawable.ic_settings),
 )
 
-/** 手机端底部导航：触摸友好，5 个主入口一键切换。 */
+/** 手机端底部导航：与上游 AppShell 一致，6 个主入口一键切换。 */
 @Composable
 fun MobileBottomBar(currentRoute: String?, onNavigate: (String) -> Unit) {
     NavigationBar(modifier = Modifier.fillMaxWidth()) {
