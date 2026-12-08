@@ -48,7 +48,7 @@ fun SiteManagerScreen(onBack: () -> Unit) {
     var editingId by remember { mutableStateOf<String?>(null) }
     var revision by remember { mutableStateOf(0) }
     var configUrl by remember { mutableStateOf(ConfigRepository.NEWWEX_URL) }
-    var importStatus by remember { mutableStateOf("") }
+    var importStatus by remember { mutableStateOf(ConfigRepository.lastImportMessage()) }
 
     Column(Modifier.fillMaxSize().padding(screenPadding()).verticalScroll(rememberScrollState())) {
         TvTopBar("站点与订阅")
@@ -82,11 +82,21 @@ fun SiteManagerScreen(onBack: () -> Unit) {
             }) { Text("导入配置订阅") }
             Spacer(Modifier.width(8.dp))
             Button(onClick = { configUrl = ConfigRepository.NEWWEX_URL }) { Text("填入 newwex") }
+            Spacer(Modifier.width(8.dp))
+            Button(onClick = {
+                importStatus = "正在测试 newwex 连通性…"
+                CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
+                    val result = ConfigRepository.probe()
+                    withContext(Dispatchers.Main) { importStatus = result }
+                }
+            }) { Text("测试 newwex") }
         }
-        if (importStatus.isNotBlank()) {
-            Spacer(Modifier.height(8.dp))
-            Text(importStatus, style = MaterialTheme.typography.bodySmall)
-        }
+        val rawLen = ConfigRepository.rawConfig().length
+        Text(
+            if (importStatus.isNotBlank()) "$importStatus；本地配置 ${rawLen} 字节"
+            else "尚未导入配置；本地配置 ${rawLen} 字节",
+            style = MaterialTheme.typography.bodySmall,
+        )
         Spacer(Modifier.height(16.dp))
 
         OutlinedTextField(

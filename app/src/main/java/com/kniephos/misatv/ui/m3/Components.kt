@@ -5,10 +5,12 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.Button as M3Button
 import androidx.compose.material3.Card as M3Card
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Switch as M3Switch
 import androidx.compose.material3.Text as M3Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 
@@ -33,15 +35,17 @@ fun Text(
     text: String,
     modifier: Modifier = Modifier,
     style: TextStyle? = null,
-    color: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color.Unspecified,
+    color: Color = Color.Unspecified,
     maxLines: Int = Int.MAX_VALUE,
     overflow: TextOverflow = TextOverflow.Clip,
 ) {
+    // 显式解析默认前景色，避免某些页面 inherited LocalContentColor 异常变黑。
+    val resolved = if (color == Color.Unspecified) LocalContentColor.current else color
     if (style != null) {
         M3Text(
             text = text,
             modifier = modifier,
-            color = color,
+            color = resolved,
             maxLines = maxLines,
             overflow = overflow,
             style = style,
@@ -50,7 +54,7 @@ fun Text(
         M3Text(
             text = text,
             modifier = modifier,
-            color = color,
+            color = resolved,
             maxLines = maxLines,
             overflow = overflow,
         )

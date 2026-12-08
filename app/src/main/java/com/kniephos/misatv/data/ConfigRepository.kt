@@ -28,6 +28,7 @@ object ConfigRepository {
 
     private const val KEY_AUTO_IMPORTED = "cfg_box_config_auto_imported"
     private const val KEY_RAW_CONFIG = "cfg_box_config_raw"
+    private const val KEY_LAST_IMPORT = "cfg_box_config_last_import"
     private const val KEY_SHELL_JAR = "spider_shell_jar"
     private const val TAG = "ConfigRepository"
 
@@ -127,11 +128,32 @@ object ConfigRepository {
         SettingsStore.put(KEY_RAW_CONFIG, root.toString())
         SettingsStore.put(KEY_AUTO_IMPORTED, url)
         val message = "配置导入完成：站点 $siteCount 个，蜘蛛 $spiderCount 个，直播源 $liveCount 个"
+        SettingsStore.put(KEY_LAST_IMPORT, message)
         AppLog.i(TAG, message)
         ConfigImportResult(siteCount, spiderCount, liveCount, message)
     }
 
     fun rawConfig(): String = SettingsStore.get(KEY_RAW_CONFIG)
+
+    fun lastImportMessage(): String = SettingsStore.get(KEY_LAST_IMPORT)
+
+    /** 直接探测配置地址是否可访问、结构是否正确，结果会写入运行日志。 */
+    suspend fun probe(): String = withContext(Dispatchers.IO) {
+        runCatching {
+            val text = HttpClient.get(NEWWEX_URL)
+            val root = JSONObject(text)
+            val sites = root.optJSONArray("sites")?.length() ?: 0
+            val lives = root.optJSONArray("lives")?.length() ?: 0
+            val parses = root.optJSONArray("parses")?.length() ?: 0
+            val message = "newwex 连通：HTTP 200，sites=$sites，lives=$lives，parses=$parses，字节=${text.length}"
+            AppLog.i(TAG, message)
+            message
+        }.getOrElse {
+            val message = "newwex 连通失败：${it.message.orEmpty()}"
+            AppLog.e(TAG, message, it)
+            message
+        }
+    }
 
     fun applyShellJar(value: String) {
         shellJar = value

@@ -29,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import com.kniephos.misatv.ui.m3.Switch
 import com.kniephos.misatv.ui.m3.Text
 import com.kniephos.misatv.data.AppRepositories
+import com.kniephos.misatv.data.ConfigRepository
 import com.kniephos.misatv.data.DriveRepository
 import com.kniephos.misatv.data.HttpClient
 import com.kniephos.misatv.data.SettingsStore
@@ -182,6 +183,11 @@ fun SpiderScreen(onBack: () -> Unit, onManage: () -> Unit) {
             Text("${if (config.enabled) "●" else "○"} ${config.name} [${config.type.uppercase()}]", style = MaterialTheme.typography.titleMedium)
         }
         if (SpiderManager.configs().isEmpty()) Text("尚未配置蜘蛛引擎，点击上方按钮添加。")
+        Text(
+            "newwex：已导入 ${SpiderManager.configs().count { it.className.startsWith("csp_", true) || it.className.contains("Guard", true) }} 个 csp_*Guard 站点；" +
+                "待配置加固壳 JAR：${ConfigRepository.pendingCspCount()} 个",
+            style = MaterialTheme.typography.bodySmall,
+        )
     }
 }
 

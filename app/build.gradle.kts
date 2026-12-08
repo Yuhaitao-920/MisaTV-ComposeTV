@@ -12,8 +12,8 @@ android {
         applicationId = "com.kniephos.misatv"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "2.3.0-phone"
+        versionCode = 5
+        versionName = "2.3.1-phone"
     }
 
     buildFeatures {
