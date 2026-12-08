@@ -24,9 +24,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.Button
-import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Text
+import com.kniephos.misatv.ui.m3.Button
+import androidx.compose.material3.MaterialTheme
+import com.kniephos.misatv.ui.m3.Text
 import coil.compose.rememberAsyncImagePainter
 import com.kniephos.misatv.data.AppRepositories
 import com.kniephos.misatv.data.SettingsStore
@@ -54,7 +54,7 @@ fun DetailScreen(id: String, onPlay: (String, Int) -> Unit, onBack: () -> Unit) 
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Box(Modifier.fillMaxWidth().height(320.dp)) {
+        Box(Modifier.fillMaxWidth().height(heroHeight())) {
             if (item.cover.isNotBlank()) {
                 Image(
                     painter = rememberAsyncImagePainter(item.cover),
@@ -63,14 +63,14 @@ fun DetailScreen(id: String, onPlay: (String, Int) -> Unit, onBack: () -> Unit) 
                     modifier = Modifier.fillMaxSize(),
                 )
             }
-            Column(Modifier.padding(48.dp)) {
+            Column(Modifier.padding(screenPadding())) {
                 Text(text = item.title, style = MaterialTheme.typography.displaySmall)
                 Spacer(Modifier.height(8.dp))
                 Text(text = item.subtitle)
                 Text(text = "${item.category} · ${item.year} · ${item.rating}")
             }
         }
-        Row(Modifier.padding(horizontal = 48.dp, vertical = 16.dp)) {
+        Row(Modifier.padding(horizontal = screenPadding(), vertical = 16.dp)) {
             Button(onClick = { onPlay(item.id, 0) }) { Text("播放") }
             Spacer(Modifier.width(16.dp))
             Button(onClick = { favorite = AppRepositories.toggleFavorite(item.id) }) {
@@ -83,12 +83,12 @@ fun DetailScreen(id: String, onPlay: (String, Int) -> Unit, onBack: () -> Unit) 
             Spacer(Modifier.width(16.dp))
             Button(onClick = onBack) { Text("返回") }
         }
-        Text(text = item.description, modifier = Modifier.padding(horizontal = 48.dp))
+        Text(text = item.description, modifier = Modifier.padding(horizontal = screenPadding()))
         Spacer(Modifier.height(16.dp))
-        Text(text = "选集", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 48.dp))
+        Text(text = "选集", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = screenPadding()))
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(120.dp),
-            modifier = Modifier.fillMaxWidth().height(320.dp).padding(horizontal = 48.dp),
+            columns = GridCells.Adaptive(if (isPhone()) 92.dp else 120.dp),
+            modifier = Modifier.fillMaxWidth().height(if (isPhone()) 360.dp else heroHeight()).padding(horizontal = screenPadding()),
         ) {
             items(item.episodes) { ep ->
                 Button(onClick = { onPlay(item.id, ep.index - 1) }, modifier = Modifier.padding(4.dp)) {

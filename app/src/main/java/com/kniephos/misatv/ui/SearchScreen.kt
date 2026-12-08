@@ -41,12 +41,12 @@ fun SearchScreen(onDetail: (String) -> Unit) {
         status = if (results.isEmpty()) "未找到结果" else "找到 ${results.size} 条结果"
     }
 
-    Column(Modifier.fillMaxSize().padding(48.dp)) {
+    Column(Modifier.fillMaxSize().padding(screenPadding())) {
         TextField(value = query, onValueChange = { query = it }, label = { androidx.compose.material3.Text("搜索影片 / 演员 / 分类") })
         Spacer(Modifier.height(12.dp))
-        androidx.tv.material3.Text(status)
+        Text(status)
         Spacer(Modifier.height(12.dp))
-        LazyVerticalGrid(columns = GridCells.Adaptive(190.dp)) {
+        LazyVerticalGrid(columns = GridCells.Adaptive(gridMinWidth())) {
             items(results) { vod -> VodCard(vod = vod, onClick = { onDetail(vod.id) }) }
         }
     }

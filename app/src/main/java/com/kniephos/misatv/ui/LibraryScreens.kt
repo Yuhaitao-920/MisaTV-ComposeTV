@@ -23,9 +23,9 @@ fun LibraryScreen(type: String, onDetail: (String) -> Unit) {
         "favorites" -> AppRepositories.favorites()
         else -> AppRepositories.downloads()
     }
-    Column(Modifier.fillMaxSize().padding(48.dp)) {
+    Column(Modifier.fillMaxSize().padding(screenPadding())) {
         TvTopBar(title)
-        LazyVerticalGrid(columns = GridCells.Adaptive(190.dp)) {
+        LazyVerticalGrid(columns = GridCells.Adaptive(gridMinWidth())) {
             items(items) { vod -> VodCard(vod = vod, onClick = { onDetail(vod.id) }) }
         }
     }

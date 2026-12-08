@@ -20,9 +20,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.Button
-import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Text
+import com.kniephos.misatv.ui.m3.Button
+import androidx.compose.material3.MaterialTheme
+import com.kniephos.misatv.ui.m3.Text
 import com.kniephos.misatv.data.SiteRepository
 import com.kniephos.misatv.model.SiteSource
 import java.util.UUID
@@ -37,7 +37,7 @@ fun SiteManagerScreen(onBack: () -> Unit) {
     var editingId by remember { mutableStateOf<String?>(null) }
     var revision by remember { mutableStateOf(0) }
 
-    Column(Modifier.fillMaxSize().padding(48.dp).verticalScroll(rememberScrollState())) {
+    Column(Modifier.fillMaxSize().padding(screenPadding()).verticalScroll(rememberScrollState())) {
         TvTopBar("站点与订阅")
         Text("支持 api.php（TVBox CMS）与普通 JSON 列表；自定义请求头每行一条 Key: Value", style = MaterialTheme.typography.bodyMedium)
         Spacer(Modifier.height(16.dp))

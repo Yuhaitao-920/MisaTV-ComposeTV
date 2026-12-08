@@ -5,7 +5,10 @@ import android.view.KeyEvent
 import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -31,8 +34,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.ui.PlayerView
-import androidx.tv.material3.Button
-import androidx.tv.material3.Text
+import com.kniephos.misatv.ui.m3.Button
+import com.kniephos.misatv.ui.m3.Text
 import com.kniephos.misatv.data.HttpClient
 import com.kniephos.misatv.data.SettingsStore
 import com.kniephos.misatv.data.SiteRepository
@@ -48,6 +51,7 @@ private fun formatTime(ms: Long): String {
     return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%02d:%02d".format(m, s)
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PlayerScreen(
     url: String,
@@ -144,7 +148,7 @@ fun PlayerScreen(
                     setBackgroundColor(Color.BLACK)
                 }
             },
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().clickable { controlsVisible = !controlsVisible },
         )
 
         DanmakuOverlay(danmaku, position, danmakuOn, Modifier.fillMaxSize())
@@ -157,14 +161,14 @@ fun PlayerScreen(
                     .background(ComposeColor(0x99000000))
                     .padding(24.dp),
             ) {
-                Text(title, style = androidx.tv.material3.MaterialTheme.typography.titleLarge)
+                Text(title, style = androidx.compose.material3.MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(8.dp))
                 LinearProgressIndicator(
                     progress = { if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f },
                     modifier = Modifier.fillMaxWidth().height(6.dp),
                 )
                 Spacer(Modifier.height(4.dp))
-                Text("${formatTime(position)} / ${formatTime(duration)}   ${speed}x", style = androidx.tv.material3.MaterialTheme.typography.bodySmall)
+                Text("${formatTime(position)} / ${formatTime(duration)}   ${speed}x", style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
             }
 
             if (error != null) {
@@ -178,27 +182,24 @@ fun PlayerScreen(
                 }
             }
 
-            Row(Modifier.align(Alignment.BottomCenter).padding(24.dp)) {
-                Button(onClick = { controller.skip(-10_000) }) { Text("后退10秒") }
-                Spacer(Modifier.width(12.dp))
-                Button(onClick = { controller.toggle() }) { Text(if (controller.playing.value) "暂停" else "播放") }
-                Spacer(Modifier.width(12.dp))
-                Button(onClick = { controller.skip(10_000) }) { Text("快进10秒") }
-                Spacer(Modifier.width(12.dp))
+            FlowRow(
+                modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp),
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+            ) {
+                Button(onClick = { controller.skip(-10_000) }) { Text("⏪ 10秒") }
+                Button(onClick = { controller.toggle() }) { Text(if (controller.playing.value) "⏸ 暂停" else "▶ 播放") }
+                Button(onClick = { controller.skip(10_000) }) { Text("10秒 ⏩") }
                 Button(onClick = {
                     val speeds = listOf(1.0f, 1.25f, 1.5f, 2.0f, 0.75f)
                     controller.setSpeed(speeds[(speeds.indexOf(speed) + 1) % speeds.size])
                 }) { Text("倍速 ${speed}x") }
-                Spacer(Modifier.width(12.dp))
                 Button(onClick = {
                     danmakuOn = !danmakuOn
                     SettingsStore.put("danmaku_enabled", danmakuOn.toString())
                 }) { Text(if (danmakuOn) "弹幕开" else "弹幕关") }
-                Spacer(Modifier.width(12.dp))
                 Button(onClick = { controller.setSubtitleEnabled(!subtitleOn) }) {
                     Text(if (subtitleOn) "字幕开" else "字幕关")
                 }
-                Spacer(Modifier.width(12.dp))
                 Button(onClick = {
                     val langs = controller.audioLanguages()
                     if (langs.isNotEmpty()) {
@@ -208,7 +209,6 @@ fun PlayerScreen(
                         controller.preferAudioLanguage(next)
                     }
                 }) { Text("音轨") }
-                Spacer(Modifier.width(12.dp))
                 Button(onClick = onBack) { Text("返回") }
             }
         }

@@ -16,11 +16,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.Button
-import androidx.tv.material3.Text
 import com.kniephos.misatv.data.AppRepositories
-import com.kniephos.misatv.model.HomeRow
 import com.kniephos.misatv.spider.SpiderManager
+import com.kniephos.misatv.ui.m3.Button
+import com.kniephos.misatv.ui.m3.Text
 
 @Composable
 fun HomeScreen(onDetail: (String) -> Unit, onNavigate: (String) -> Unit) {
@@ -38,26 +37,18 @@ fun HomeScreen(onDetail: (String) -> Unit, onNavigate: (String) -> Unit) {
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         TvTopBar("MisaTV") {
             Row {
-                Button(onClick = { onNavigate("search") }) { Text("搜索") }
-                Spacer(Modifier.padding(8.dp))
-                Button(onClick = { onNavigate("live") }) { Text("直播") }
-                Spacer(Modifier.padding(8.dp))
                 Button(onClick = { onNavigate("library/history") }) { Text("历史") }
-                Spacer(Modifier.padding(8.dp))
-                Button(onClick = { onNavigate("library/favorites") }) { Text("收藏") }
-                Spacer(Modifier.padding(8.dp))
+                Spacer(Modifier.padding(if (isPhone()) 4.dp else 8.dp))
                 Button(onClick = { onNavigate("site") }) { Text("站点") }
-                Spacer(Modifier.padding(8.dp))
-                Button(onClick = { onNavigate("settings") }) { Text("设置") }
             }
         }
         if (status.isNotBlank()) {
-            Text(status, modifier = Modifier.padding(horizontal = 48.dp))
+            Text(status, modifier = Modifier.padding(horizontal = screenPadding()))
         }
         Spacer(Modifier.height(8.dp))
         rows.forEach { row ->
             VodSection(row.title, row.items) { vod -> onDetail(vod.id) }
         }
-        Spacer(Modifier.height(48.dp))
+        Spacer(Modifier.height(if (isPhone()) 24.dp else 48.dp))
     }
 }

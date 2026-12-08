@@ -3,48 +3,52 @@ package com.kniephos.misatv.ui
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.Card
-import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Text
 import coil.compose.rememberAsyncImagePainter
 import com.kniephos.misatv.model.Vod
+import com.kniephos.misatv.ui.m3.Card
+import com.kniephos.misatv.ui.m3.Text
 
 @Composable
 fun TvTopBar(title: String, actions: @Composable () -> Unit = {}) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 48.dp, vertical = 24.dp),
-        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = screenPadding(), vertical = if (isPhone()) 12.dp else 24.dp),
+        verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(text = title, style = MaterialTheme.typography.headlineMedium)
+        Text(
+            text = title,
+            style = if (isPhone()) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,
+        )
         actions()
     }
 }
 
 @Composable
 fun VodCard(vod: Vod, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Card(onClick = onClick, modifier = modifier.width(190.dp)) {
+    Card(onClick = onClick, modifier = modifier.width(cardWidth())) {
         Image(
             painter = rememberAsyncImagePainter(vod.cover),
             contentDescription = vod.title,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.height(260.dp).fillMaxWidth(),
+            modifier = Modifier.height(cardHeight()).fillMaxWidth(),
         )
-        Column(modifier = Modifier.padding(12.dp)) {
+        Column(modifier = Modifier.padding(if (isPhone()) 8.dp else 12.dp)) {
             Text(text = vod.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(4.dp))
             Text(
@@ -59,12 +63,16 @@ fun VodCard(vod: Vod, onClick: () -> Unit, modifier: Modifier = Modifier) {
 
 @Composable
 fun VodSection(title: String, items: List<Vod>, onClick: (Vod) -> Unit) {
-    Column(modifier = Modifier.padding(vertical = 12.dp)) {
-        Text(text = title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 48.dp))
-        Spacer(Modifier.height(12.dp))
+    Column(modifier = Modifier.padding(vertical = if (isPhone()) 8.dp else 12.dp)) {
+        Text(
+            text = title,
+            style = if (isPhone()) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+            modifier = Modifier.padding(horizontal = screenPadding()),
+        )
+        Spacer(Modifier.height(8.dp))
         LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 48.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (isPhone()) 10.dp else 16.dp),
+            contentPadding = PaddingValues(horizontal = screenPadding()),
         ) {
             items(items) { vod -> VodCard(vod = vod, onClick = { onClick(vod) }) }
         }

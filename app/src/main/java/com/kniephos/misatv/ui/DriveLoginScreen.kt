@@ -24,9 +24,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.tv.material3.Button
-import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Text
+import com.kniephos.misatv.ui.m3.Button
+import androidx.compose.material3.MaterialTheme
+import com.kniephos.misatv.ui.m3.Text
 import com.kniephos.misatv.data.DriveRepository
 import com.kniephos.misatv.data.HttpClient
 
@@ -44,7 +44,7 @@ fun DriveLoginScreen(id: String, onBack: () -> Unit) {
         return
     }
 
-    Column(Modifier.fillMaxSize().padding(32.dp)) {
+    Column(Modifier.fillMaxSize().padding(screenPadding())) {
         TvTopBar("${account.name} · 扫码登录") {
             Button(onClick = onBack) { Text("返回") }
         }

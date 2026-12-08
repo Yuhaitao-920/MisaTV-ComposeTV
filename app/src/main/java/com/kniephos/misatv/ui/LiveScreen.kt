@@ -18,10 +18,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.Button
-import androidx.tv.material3.Card
-import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Text
+import com.kniephos.misatv.ui.m3.Button
+import com.kniephos.misatv.ui.m3.Card
+import androidx.compose.material3.MaterialTheme
+import com.kniephos.misatv.ui.m3.Text
 import com.kniephos.misatv.data.LiveRepository
 import com.kniephos.misatv.data.liveChannels
 import com.kniephos.misatv.model.EpgProgram
@@ -47,7 +47,7 @@ fun LiveScreen(onPlay: (String) -> Unit, onConfig: () -> Unit) {
     val groups = listOf("全部") + channels.map { it.group }.distinct()
     val visible = channels.filter { group == "全部" || it.group == group }
 
-    Column(Modifier.fillMaxSize().padding(48.dp)) {
+    Column(Modifier.fillMaxSize().padding(screenPadding())) {
         TvTopBar("直播") {
             Button(onClick = { group = groups[(groups.indexOf(group) + 1) % groups.size] }) {
                 Text("分组：$group")
@@ -100,7 +100,7 @@ fun LiveScreen(onPlay: (String) -> Unit, onConfig: () -> Unit) {
 fun LiveSourceConfigScreen(onBack: () -> Unit) {
     var m3u by remember { mutableStateOf(LiveRepository.m3uUrl) }
     var epg by remember { mutableStateOf(LiveRepository.epgUrl) }
-    Column(Modifier.fillMaxSize().padding(48.dp)) {
+    Column(Modifier.fillMaxSize().padding(screenPadding())) {
         TvTopBar("直播源设置") { Button(onClick = onBack) { Text("返回") } }
         Spacer(Modifier.height(16.dp))
         androidx.compose.material3.OutlinedTextField(

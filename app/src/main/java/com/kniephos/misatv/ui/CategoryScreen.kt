@@ -12,14 +12,14 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.Button
-import androidx.tv.material3.Text
+import com.kniephos.misatv.ui.m3.Button
+import com.kniephos.misatv.ui.m3.Text
 import com.kniephos.misatv.data.AppRepositories
 
 @Composable
 fun CategoryScreen(category: String, onDetail: (String) -> Unit, onFilter: (String) -> Unit) {
     val cats = listOf("全部", "电影", "剧集", "综艺", "动漫")
-    Column(Modifier.fillMaxSize().padding(48.dp)) {
+    Column(Modifier.fillMaxSize().padding(screenPadding())) {
         TvTopBar("分类 / $category")
         Row {
             cats.forEach {
@@ -27,7 +27,7 @@ fun CategoryScreen(category: String, onDetail: (String) -> Unit, onFilter: (Stri
             }
         }
         Spacer(Modifier.height(24.dp))
-        LazyVerticalGrid(columns = GridCells.Adaptive(190.dp)) {
+        LazyVerticalGrid(columns = GridCells.Adaptive(gridMinWidth())) {
             items(AppRepositories.byCategory(category)) { vod ->
                 VodCard(vod = vod, onClick = { onDetail(vod.id) })
             }

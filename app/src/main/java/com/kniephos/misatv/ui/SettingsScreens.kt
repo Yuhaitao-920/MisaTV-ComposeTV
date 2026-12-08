@@ -20,10 +20,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.Button
-import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Switch
-import androidx.tv.material3.Text
+import com.kniephos.misatv.ui.m3.Button
+import androidx.compose.material3.MaterialTheme
+import com.kniephos.misatv.ui.m3.Switch
+import com.kniephos.misatv.ui.m3.Text
 import com.kniephos.misatv.data.AppRepositories
 import com.kniephos.misatv.data.DriveRepository
 import com.kniephos.misatv.data.HttpClient
@@ -65,14 +65,14 @@ private fun SettingTextField(label: String, key: String, default: String = "") {
 
 @Composable
 fun SettingsScreen(onGroup: (String) -> Unit, onBack: () -> Unit) {
-    Column(Modifier.fillMaxSize().padding(48.dp).verticalScroll(rememberScrollState())) {
+    Column(Modifier.fillMaxSize().padding(screenPadding()).verticalScroll(rememberScrollState())) {
         TvTopBar("设置")
         groups.chunked(3).forEach { row ->
             Row(modifier = Modifier.padding(vertical = 8.dp)) {
                 row.forEach { (key, label) ->
                     Button(onClick = {
                         onGroup(if (key in listOf("site", "live", "drive", "spider", "about")) key else "group/$key")
-                    }, modifier = Modifier.width(220.dp).padding(end = 8.dp)) { Text(label) }
+                    }, modifier = Modifier.width(if (isPhone()) 150.dp else 220.dp).padding(end = 8.dp)) { Text(label) }
                 }
             }
         }
@@ -85,7 +85,7 @@ fun SettingsScreen(onGroup: (String) -> Unit, onBack: () -> Unit) {
 fun SettingsGroupScreen(group: String, onBack: () -> Unit) {
     val key = group.removePrefix("group/")
     val label = groups.firstOrNull { it.first == key }?.second ?: "设置"
-    Column(Modifier.fillMaxSize().padding(48.dp).verticalScroll(rememberScrollState())) {
+    Column(Modifier.fillMaxSize().padding(screenPadding()).verticalScroll(rememberScrollState())) {
         TvTopBar("$label 设置") { Button(onClick = onBack) { Text("返回") } }
         Spacer(Modifier.height(12.dp))
 
@@ -147,7 +147,7 @@ fun SettingsGroupScreen(group: String, onBack: () -> Unit) {
 
 @Composable
 fun DriveScreen(onBack: () -> Unit, onLogin: (String) -> Unit) {
-    Column(Modifier.fillMaxSize().padding(48.dp).verticalScroll(rememberScrollState())) {
+    Column(Modifier.fillMaxSize().padding(screenPadding()).verticalScroll(rememberScrollState())) {
         TvTopBar("网盘账户") { Button(onClick = onBack) { Text("返回") } }
         DriveRepository.accounts().forEach { account ->
             Button(
@@ -164,7 +164,7 @@ fun DriveScreen(onBack: () -> Unit, onLogin: (String) -> Unit) {
 
 @Composable
 fun SpiderScreen(onBack: () -> Unit, onManage: () -> Unit) {
-    Column(Modifier.fillMaxSize().padding(48.dp).verticalScroll(rememberScrollState())) {
+    Column(Modifier.fillMaxSize().padding(screenPadding()).verticalScroll(rememberScrollState())) {
         TvTopBar("蜘蛛引擎") { Button(onClick = onBack) { Text("返回") } }
         Button(onClick = onManage, modifier = Modifier.padding(vertical = 6.dp)) { Text("配置 Jar / JS / Python 引擎") }
         Spacer(Modifier.height(12.dp))
@@ -177,7 +177,7 @@ fun SpiderScreen(onBack: () -> Unit, onManage: () -> Unit) {
 
 @Composable
 fun AboutScreen(onBack: () -> Unit) {
-    Column(Modifier.fillMaxSize().padding(48.dp)) {
+    Column(Modifier.fillMaxSize().padding(screenPadding())) {
         TvTopBar("关于") { Button(onClick = onBack) { Text("返回") } }
         Text("MisaTV Compose TV 原生重写版", style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(8.dp))

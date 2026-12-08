@@ -20,9 +20,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.Button
-import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Text
+import com.kniephos.misatv.ui.m3.Button
+import androidx.compose.material3.MaterialTheme
+import com.kniephos.misatv.ui.m3.Text
 import com.kniephos.misatv.model.SpiderConfig
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -46,7 +46,7 @@ fun SpiderManagerScreen(onBack: () -> Unit) {
         focusedTextColor = Color.White, unfocusedTextColor = Color.White,
     )
 
-    Column(Modifier.fillMaxSize().padding(48.dp).verticalScroll(rememberScrollState())) {
+    Column(Modifier.fillMaxSize().padding(screenPadding()).verticalScroll(rememberScrollState())) {
         TvTopBar("蜘蛛引擎")
         Text("JAR：TVBox dex 化 jar（可填 http/content/本地路径）；JS：标准 TVBox 脚本；Python：远程 spider HTTP 服务地址。", style = MaterialTheme.typography.bodyMedium)
         Spacer(Modifier.height(16.dp))
